@@ -1,0 +1,245 @@
+package dev.rustmusic.android.ui.settings
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.app
+import dev.rustmusic.android.ui.Tab
+import dev.rustmusic.android.ui.TabBar
+import dev.rustmusic.android.ui.components.DetailScaffold
+import dev.rustmusic.android.ui.components.Grouped
+import dev.rustmusic.android.ui.components.TopBarSpace
+import dev.rustmusic.android.ui.tabsOf
+import dev.rustmusic.android.ui.theme.Rm
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+private val RowHeight = 60.dp
+
+/**
+ * Choix des onglets du bas : un aperçu de la barre, les onglets présents (appui long pour
+ * les réordonner, « − » pour les retirer ; Écouter reste toujours en premier) puis ceux qu'on
+ * peut ajouter, jusqu'à cinq.
+ */
+@Composable
+fun TabsSettingsScreen() {
+    val app = LocalContext.current.app
+    val scope = rememberCoroutineScope()
+    val session by app.store.state.collectAsStateWithLifecycle()
+    val order = remember { mutableStateListOf<Tab>().apply { addAll(tabsOf(session.bottomTabs)) } }
+    var preview by remember { mutableStateOf(order.getOrNull(1) ?: Tab.Home) }
+    val save = { scope.launch { app.store.update { it.copy(bottomTabs = order.map(Tab::name)) } } }
+    val full = order.size >= Tab.Max
+
+    DetailScaffold("Onglets") {
+        item { TopBarSpace() }
+        item {
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Text("BARRE DU BAS", color = Rm.colors.heading, style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.height(4.dp))
+                Text("Onglets", style = MaterialTheme.typography.displaySmall)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Jusqu'à ${Tab.Max} onglets. Maintenez une ligne pour changer l'ordre.",
+                    color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        // Aperçu : la vraie barre, avec la pastille qu'on peut promener
+        item {
+            TabBar(
+                order.toList(), preview, null,
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 6.dp),
+            ) { preview = it }
+        }
+
+        item { SectionTitle("Dans la barre") }
+        item {
+            Grouped {
+                ReorderableTabs(order, onMoved = { save() }) { t ->
+                    order.remove(t)
+                    if (preview == t) preview = order.getOrNull(1) ?: Tab.Home
+                    save()
+                }
+            }
+        }
+
+        val others = Tab.entries.filter { it !in order }
+        if (others.isNotEmpty()) {
+            item { SectionTitle(if (full) "Autres onglets · barre complète" else "Autres onglets") }
+            item {
+                Grouped {
+                    others.forEachIndexed { i, t ->
+                        TabRow(t, divider = i > 0, dimmed = full) {
+                            Box(
+                                Modifier.size(28.dp).clip(CircleShape)
+                                    .background(if (full) Rm.colors.label.copy(alpha = 0.08f) else Rm.colors.accent)
+                                    .clickable(enabled = !full, onClickLabel = "Ajouter ${t.label}", role = Role.Button) {
+                                        order.add(t); preview = t; save()
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Add, null, modifier = Modifier.size(18.dp),
+                                    tint = if (full) Rm.colors.tertiary else Rm.colors.onAccent,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (order.toList() != Tab.Default) item {
+            Text(
+                "Rétablir les onglets d'origine", color = Rm.colors.accentText, style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 20.dp, top = 18.dp).clip(RoundedCornerShape(8.dp)).clickable {
+                    order.clear(); order.addAll(Tab.Default); preview = Tab.Mixes
+                    scope.launch { app.store.update { it.copy(bottomTabs = emptyList()) } }
+                }.padding(horizontal = 4.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text.uppercase(), color = Rm.colors.heading, style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier.padding(start = 24.dp, top = 28.dp, bottom = 8.dp),
+    )
+}
+
+/** Les onglets présents : Écouter verrouillé en tête, les autres déplaçables par appui long. */
+@Composable
+private fun ReorderableTabs(order: MutableList<Tab>, onMoved: () -> Unit, onRemove: (Tab) -> Unit) {
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val rowPx = with(density) { RowHeight.toPx() }
+    var dragging by remember { mutableStateOf<Tab?>(null) }
+    var dragY by remember { mutableFloatStateOf(0f) }
+
+    Column {
+        order.toList().forEachIndexed { i, t ->
+            val locked = t == Tab.Home
+            val isDragged = t == dragging
+            val lift by animateFloatAsState(if (isDragged) 1f else 0f, label = "lift")
+            Box(
+                Modifier
+                    .zIndex(if (isDragged) 1f else 0f)
+                    .graphicsLayer {
+                        translationY = if (isDragged) dragY else 0f
+                        scaleX = 1f + 0.02f * lift; scaleY = 1f + 0.02f * lift
+                    }
+                    .background(Rm.colors.label.copy(alpha = 0.08f * lift))
+                    .then(
+                        if (locked) Modifier else Modifier.pointerInput(t) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    dragging = t; dragY = 0f
+                                },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    dragY += amount.y
+                                    val from = order.indexOf(t)
+                                    val to = (from + (dragY / rowPx).roundToInt()).coerceIn(1, order.lastIndex)
+                                    if (to != from) {
+                                        order.add(to, order.removeAt(from))
+                                        dragY -= (to - from) * rowPx
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                },
+                                onDragEnd = { dragging = null; dragY = 0f; onMoved() },
+                                onDragCancel = { dragging = null; dragY = 0f; onMoved() },
+                            )
+                        },
+                    ),
+            ) {
+                TabRow(t, divider = i > 0 && !isDragged, subtitle = if (locked) "Toujours présent" else null) {
+                    if (locked) {
+                        Icon(Icons.Rounded.Lock, "Toujours présent", tint = Rm.colors.tertiary, modifier = Modifier.size(18.dp))
+                    } else {
+                        val canRemove = order.size > 2
+                        Box(
+                            Modifier.size(28.dp).clip(CircleShape)
+                                .background(if (canRemove) Rm.colors.danger.copy(alpha = 0.16f) else Rm.colors.label.copy(alpha = 0.06f))
+                                .clickable(enabled = canRemove, onClickLabel = "Retirer ${t.label}", role = Role.Button) { onRemove(t) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Rounded.Remove, null, modifier = Modifier.size(18.dp),
+                                tint = if (canRemove) Rm.colors.danger else Rm.colors.tertiary,
+                            )
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Icon(Icons.Rounded.DragHandle, "Déplacer", tint = Rm.colors.tertiary, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Une ligne d'onglet : icône d'accent, nom et description, action à droite ; hauteur fixe. */
+@Composable
+private fun TabRow(t: Tab, divider: Boolean, dimmed: Boolean = false, subtitle: String? = null, trailing: @Composable () -> Unit) {
+    val alpha = if (dimmed) 0.45f else 1f
+    Box(Modifier.fillMaxWidth().height(RowHeight)) {
+        if (divider) HorizontalDivider(Modifier.padding(start = 52.dp), thickness = 1.dp, color = Rm.colors.separator)
+        Row(
+            Modifier.fillMaxWidth().height(RowHeight).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(t.icon, null, tint = Rm.colors.accentText.copy(alpha = alpha), modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t.label, style = MaterialTheme.typography.bodyLarge, color = Rm.colors.label.copy(alpha = alpha))
+                Text(subtitle ?: t.detail, style = MaterialTheme.typography.bodySmall, color = Rm.colors.secondary.copy(alpha = alpha))
+            }
+            trailing()
+        }
+    }
+}

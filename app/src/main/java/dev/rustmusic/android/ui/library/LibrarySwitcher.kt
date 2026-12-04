@@ -1,0 +1,71 @@
+package dev.rustmusic.android.ui.library
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.app
+import dev.rustmusic.android.ui.components.ChoiceMenu
+import dev.rustmusic.android.ui.components.Load
+import dev.rustmusic.android.ui.components.rememberLoad
+import dev.rustmusic.android.ui.theme.Rm
+import kotlinx.coroutines.launch
+
+/** « Musique · 4 812 titres ▾ » : la bibliothèque active, et le choix d'une autre s'il y en a plusieurs. */
+@Composable
+fun LibrarySwitcher(modifier: Modifier = Modifier) {
+    val app = LocalContext.current.app
+    val scope = rememberCoroutineScope()
+    val session by app.store.state.collectAsStateWithLifecycle()
+    val libraries = rememberLoad("libraries") { app.repository.libraries(force = true) }
+    val libs = (libraries.state as? Load.Ok)?.value.orEmpty()
+    if (libs.isEmpty()) return
+    val active = libs.firstOrNull { it.id == session.libraryId } ?: libs.firstOrNull { it.isDefault } ?: libs.first()
+    var menu by remember { mutableStateOf(false) }
+    val count = fmt(active.totalTracks)
+
+    Box(modifier) {
+        Row(
+            Modifier
+                .heightIn(min = 32.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(enabled = libs.size > 1) { menu = true }
+                .padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("${active.name} · $count titres", color = Rm.colors.secondary, style = MaterialTheme.typography.labelMedium)
+            if (libs.size > 1) Icon(Icons.Rounded.ExpandMore, "Changer de bibliothèque", tint = Rm.colors.secondary, modifier = Modifier.size(18.dp))
+        }
+        ChoiceMenu(
+            menu, "Bibliothèque", libs.map { it.name }, libs.indexOf(active),
+            onDismiss = { menu = false },
+            subtitles = libs.map { "${fmt(it.totalTracks)} titres · ${fmt(it.totalAlbums)} albums" },
+            width = 260.dp, offsetY = 34.dp,
+        ) { i ->
+            menu = false
+            scope.launch { app.store.update { it.copy(libraryId = libs[i].id) } }
+        }
+    }
+}
+
+private fun fmt(n: Long) = "%,d".format(n).replace(',', ' ')
