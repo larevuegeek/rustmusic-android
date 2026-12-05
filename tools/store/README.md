@@ -26,3 +26,9 @@ dans chaque projet ; lisible aussi par F-Droid).
 
 Les captures viennent toutes de la bibliothèque de démonstration : pochettes dessinées pour
 l'app, aucune œuvre protégée.
+
+## Dossier d'envoi
+
+`python tools/store/play_upload.py` copie tout dans `play-upload/<App>/<langue>/` (ignoré par git), avec
+des noms explicites comme `Mobile_de-DE_Téléphone_2_Lecteur.png` ou `TV_fr-FR_Bannière-TV_1280x720.png`,
+plus un `…_Textes.txt` par langue. C'est ce dossier qu'on utilise pour remplir la Play Console à la main.

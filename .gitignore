@@ -14,3 +14,4 @@
 *.aab
 *.keystore
 *.jks
+/play-upload/
