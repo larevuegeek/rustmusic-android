@@ -6,7 +6,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.rustmusic.android.R
 import dev.rustmusic.android.app
+import dev.rustmusic.android.data.AppSession
 import dev.rustmusic.android.data.LoginData
+import dev.rustmusic.android.data.demo.DemoServer
 import dev.rustmusic.android.data.LoginRequest
 import dev.rustmusic.android.data.PairingClaimRequest
 import dev.rustmusic.android.data.Profil
@@ -136,6 +138,15 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         val (normalized, info) = app.client.probe(server)
         useServer(normalized, info.name)
         handle(app.client.api.claimPairing(PairingClaimRequest(code.trim())).unwrap())
+    }
+
+    /**
+     * Le mode démo : le serveur intégré à l'app ([DemoServer]) répond à la place d'un vrai
+     * serveur, avec une session factice. On en sort par « Se déconnecter », comme d'un serveur.
+     */
+    fun startDemo() = run {
+        useServer(DemoServer.URL, str(R.string.demo_server_name))
+        handle(LoginData(session = AppSession(sessionId = "demo", accessToken = "demo", refreshToken = "demo")))
     }
 
     /** `false` si le lien n'a pas été pris (une action est déjà en cours) : à reproposer plus tard. */

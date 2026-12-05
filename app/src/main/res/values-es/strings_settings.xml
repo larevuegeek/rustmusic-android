@@ -289,4 +289,12 @@
     <string name="settings_language_phone">El del teléfono</string>
     <string name="settings_privacy_policy">Política de privacidad</string>
     <string name="settings_privacy_url">https://rustmusic.dev/es/privacy/apps</string>
+
+    <!-- Mode démo -->
+    <string name="onboard_demo">Probar la demo</string>
+    <string name="onboard_demo_hint">¿Aún no tienes servidor? Descubre la app con una biblioteca de demostración.</string>
+    <string name="demo_server_name">Demo de RustMusic</string>
+    <string name="demo_user">Invitado</string>
+    <string name="demo_library">Biblioteca de demostración</string>
+    <string name="demo_unavailable">No disponible en el modo de demostración</string>
 </resources>

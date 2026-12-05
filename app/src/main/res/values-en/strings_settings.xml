@@ -276,4 +276,12 @@
     <string name="settings_language_phone">Same as the phone</string>
     <string name="settings_privacy_policy">Privacy policy</string>
     <string name="settings_privacy_url">https://rustmusic.dev/en/privacy/apps</string>
+
+    <!-- Mode démo -->
+    <string name="onboard_demo">Try the demo</string>
+    <string name="onboard_demo_hint">No server yet? Explore the app with a demo library.</string>
+    <string name="demo_server_name">RustMusic Demo</string>
+    <string name="demo_user">Guest</string>
+    <string name="demo_library">Demo library</string>
+    <string name="demo_unavailable">Not available in demo mode</string>
 </resources>

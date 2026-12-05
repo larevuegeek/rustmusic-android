@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiFind
 import androidx.compose.material3.CircularProgressIndicator
@@ -165,6 +166,16 @@ internal fun ServerStep(state: OnboardingState, vm: OnboardingViewModel) {
     )
     Spacer(Modifier.height(14.dp))
     InfoNote(stringResource(R.string.onboard_server_note), Modifier.rise(4))
+
+    // Pas encore de serveur : une bibliothèque de démonstration, sans compte ni réseau
+    Spacer(Modifier.height(22.dp))
+    Column(Modifier.fillMaxWidth().rise(5), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.onboard_demo_hint), color = c.secondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        dev.rustmusic.android.ui.components.GhostButton(
+            stringResource(R.string.onboard_demo), Icons.Rounded.PlayCircle, { vm.startDemo() }, Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 /** Le serveur visé, rappelé en haut de la carte ; [onChange] ajoute « Changer ». */
