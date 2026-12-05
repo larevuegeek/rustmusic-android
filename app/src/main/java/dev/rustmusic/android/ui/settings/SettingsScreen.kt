@@ -8,6 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -173,6 +176,7 @@ fun SettingsScreen() {
                         color = Rm.colors.tertiary, style = MonoStyle.copy(fontSize = 11.sp),
                         modifier = Modifier.fillMaxWidth().padding(top = 24.dp), textAlign = TextAlign.Center,
                     )
+                    PrivacyLink(Modifier.fillMaxWidth().padding(top = 4.dp), TextAlign.Center)
                 }
             }
         }
@@ -247,6 +251,13 @@ private fun SettingsSidebarLayout(
                 SidebarRow(stringResource(p.labelRes), p.icon, selected = p == pane) { pane = p }
             }
             Spacer(Modifier.height(14.dp))
+            // Les règles de confidentialité (exigées par les stores) : une rubrique comme les autres, qui
+            // ouvre la page du site dans la langue de l'app
+            val uri = LocalUriHandler.current
+            val privacyUrl = stringResource(R.string.settings_privacy_url)
+            SidebarRow(stringResource(R.string.settings_privacy_policy), Icons.Rounded.PrivacyTip, selected = false) {
+                runCatching { uri.openUri(privacyUrl) }
+            }
             SidebarRow(stringResource(R.string.settings_logout), Icons.AutoMirrored.Rounded.Logout, selected = false, tint = c.danger, onClick = onLogout)
             Text(
                 stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
@@ -297,4 +308,17 @@ private fun SidebarRow(label: String, icon: ImageVector, selected: Boolean, tint
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+@Composable
+private fun PrivacyLink(modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
+    val uri = LocalUriHandler.current
+    // Les règles de confidentialité des apps (exigées par les stores), dans la langue de l'app
+    val url = stringResource(R.string.settings_privacy_url)
+    Text(
+        stringResource(R.string.settings_privacy_policy),
+        color = Rm.colors.secondary, textAlign = textAlign,
+        style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.Underline),
+        modifier = modifier.clickable(role = Role.Button) { runCatching { uri.openUri(url) } }.padding(vertical = 6.dp),
+    )
 }

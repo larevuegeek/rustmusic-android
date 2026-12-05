@@ -287,4 +287,6 @@
     <string name="settings_language">Langue</string>
     <string name="settings_language_app">Choisie pour l\'app dans les réglages Android</string>
     <string name="settings_language_phone">Celle du téléphone</string>
+    <string name="settings_privacy_policy">Politique de confidentialité</string>
+    <string name="settings_privacy_url">https://rustmusic.dev/privacy/apps</string>
 </resources>
