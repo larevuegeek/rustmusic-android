@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grand format : précédent · lecture · suivant répartis sur toute la largeur de la colonne -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <ImageView
+        android:id="@+id/widget_prev"
+        android:layout_width="0dp"
+        android:layout_height="44dp"
+        android:layout_weight="1"
+        android:paddingTop="9dp"
+        android:paddingBottom="9dp"
+        android:scaleType="fitCenter"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Précédent"
+        android:src="@drawable/ic_w_prev" />
+    <FrameLayout
+        android:id="@+id/widget_play"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:contentDescription="Lecture">
+        <ImageView
+            android:id="@+id/widget_play_bg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_circle"
+            android:tint="#FF22C55E" />
+        <ImageView
+            android:id="@+id/widget_play_icon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="14dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_w_play" />
+    </FrameLayout>
+    <ImageView
+        android:id="@+id/widget_next"
+        android:layout_width="0dp"
+        android:layout_height="44dp"
+        android:layout_weight="1"
+        android:paddingTop="9dp"
+        android:paddingBottom="9dp"
+        android:scaleType="fitCenter"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Suivant"
+        android:src="@drawable/ic_w_next" />
+</LinearLayout>

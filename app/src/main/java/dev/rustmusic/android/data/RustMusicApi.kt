@@ -12,10 +12,7 @@ import retrofit2.http.Query
 /** Les routes de RustMusic Server utilisées par l'application (préfixe `/api`). */
 interface RustMusicApi {
 
-    // ─── Serveur et session ───
-
-    @GET("api/server")
-    suspend fun server(): Envelope<ServerInfo>
+    // ─── Session ───
 
     @POST("api/auth/login")
     suspend fun login(@Body body: LoginRequest): Envelope<LoginData>
@@ -155,6 +152,24 @@ interface RustMusicApi {
     @DELETE("api/playlists/{id}")
     suspend fun deletePlaylist(@Path("id") id: Long): Envelope<JsonElement>
 
+    @GET("api/playlists/smart/vocabulary")
+    suspend fun smartVocabulary(): Envelope<SmartVocabulary>
+
+    @GET("api/playlists/smart/{id}/rules")
+    suspend fun smartRules(@Path("id") id: Long): Envelope<SmartRules>
+
+    @POST("api/playlists/smart/count")
+    suspend fun smartCount(@Body body: SmartRulesBody): Envelope<Long>
+
+    @POST("api/playlists/smart/preview")
+    suspend fun smartPreview(@Body body: SmartRulesBody): Envelope<List<SmartPreviewRow>>
+
+    @POST("api/playlists/smart")
+    suspend fun createSmart(@Body body: SmartPlaylistRequest): Envelope<JsonElement>
+
+    @PUT("api/playlists/smart/{id}")
+    suspend fun updateSmart(@Path("id") id: Long, @Body body: SmartPlaylistRequest): Envelope<JsonElement>
+
     @GET("api/playlists/liked/tracks")
     suspend fun likedTracks(): Envelope<List<Track>>
 
@@ -249,4 +264,49 @@ interface RustMusicApi {
 
     @GET("api/libraries/{id}/last-scan")
     suspend fun lastScan(@Path("id") libraryId: Long): Envelope<String?>
+
+    // ─── Lecteurs du réseau (administrateurs) ───
+
+    @GET("api/network/settings")
+    suspend fun networkSettings(): Envelope<NetworkSettings>
+
+    @PUT("api/network/settings")
+    suspend fun saveNetworkSettings(@Body body: NetworkSettings): Envelope<NetworkSettings>
+
+    /** Recherche des appareils (environ 3 s). */
+    @GET("api/network/devices")
+    suspend fun networkDevices(): Envelope<List<NetworkDevice>>
+
+    @PUT("api/network/device")
+    suspend fun selectNetworkDevice(@Body body: NetworkDeviceRequest): Envelope<NetworkStatus>
+
+    @GET("api/network")
+    suspend fun networkStatus(): Envelope<NetworkStatus>
+
+    @POST("api/network/play")
+    suspend fun networkPlay(@Body body: NetworkPlayRequest): Envelope<NetworkStatus>
+
+    @POST("api/network/enqueue")
+    suspend fun networkEnqueue(@Body body: NetworkEnqueueRequest): Envelope<NetworkStatus>
+
+    @POST("api/network/toggle")
+    suspend fun networkToggle(): Envelope<NetworkStatus>
+
+    @POST("api/network/next")
+    suspend fun networkNext(): Envelope<NetworkStatus>
+
+    @POST("api/network/previous")
+    suspend fun networkPrevious(): Envelope<NetworkStatus>
+
+    @POST("api/network/stop")
+    suspend fun networkStop(): Envelope<NetworkStatus>
+
+    @PUT("api/network/seek")
+    suspend fun networkSeek(@Body body: NetworkSeekRequest): Envelope<NetworkStatus>
+
+    @PUT("api/network/volume")
+    suspend fun networkVolume(@Body body: NetworkVolumeRequest): Envelope<NetworkStatus>
+
+    @POST("api/network/queue/{index}")
+    suspend fun networkJump(@Path("index") index: Int): Envelope<NetworkStatus>
 }

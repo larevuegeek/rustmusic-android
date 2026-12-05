@@ -18,3 +18,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "RustMusic"
 include(":app")
+include(":baselineprofile")

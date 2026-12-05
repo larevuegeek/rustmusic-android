@@ -1,71 +1,56 @@
 package dev.rustmusic.android.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -73,17 +58,22 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.LocalHazePerformanceMode
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Profil
+import dev.rustmusic.android.data.Reach
 import dev.rustmusic.android.data.Track
-import dev.rustmusic.android.ui.components.glassPill
-import dev.rustmusic.android.ui.components.liquidGlass
+import dev.rustmusic.android.ui.components.ContentWidth
 import dev.rustmusic.android.ui.components.LocalBottomInset
-import dev.rustmusic.android.ui.components.frosted
+import dev.rustmusic.android.ui.components.LocalRowPlayback
+import dev.rustmusic.android.ui.components.LocalWide
 import dev.rustmusic.android.ui.components.TrackMenuSheet
+import dev.rustmusic.android.ui.components.WideMinWidth
+import dev.rustmusic.android.ui.components.rememberRowPlayback
 import dev.rustmusic.android.ui.detail.AlbumScreen
 import dev.rustmusic.android.ui.detail.ArtistScreen
 import dev.rustmusic.android.ui.detail.GenreScreen
@@ -92,53 +82,28 @@ import dev.rustmusic.android.ui.detail.MixScreen
 import dev.rustmusic.android.ui.detail.PlaylistScreen
 import dev.rustmusic.android.ui.home.HomeScreen
 import dev.rustmusic.android.ui.library.AlbumsScreen
-import dev.rustmusic.android.ui.library.ArtistsScreen
-import dev.rustmusic.android.ui.library.GenresScreen
 import dev.rustmusic.android.ui.library.LibraryScreen
-import dev.rustmusic.android.ui.library.PlaylistsScreen
-import dev.rustmusic.android.ui.library.SongsScreen
 import dev.rustmusic.android.ui.library.LibrarySectionScreen
-import dev.rustmusic.android.ui.settings.TabsSettingsScreen
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Person
-import dev.rustmusic.android.ui.player.MiniPlayer
+import dev.rustmusic.android.ui.library.PlaylistsScreen
+import dev.rustmusic.android.ui.mixes.MixEditorScreen
 import dev.rustmusic.android.ui.mixes.MixesScreen
+import dev.rustmusic.android.ui.player.MiniPlayer
 import dev.rustmusic.android.ui.player.NowPlayingScreen
+import dev.rustmusic.android.ui.player.PlayerCover
 import dev.rustmusic.android.ui.search.SearchScreen
 import dev.rustmusic.android.ui.settings.SettingsScreen
+import dev.rustmusic.android.ui.settings.TabsSettingsScreen
 import dev.rustmusic.android.ui.theme.Rm
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
-enum class Tab(val label: String, val icon: ImageVector, val root: Any, val detail: String) {
-    Home("Écouter", Icons.Rounded.Home, HomeRoute, "Reprise, raccourcis, nouveautés"),
-    Mixes("Mix", Icons.Rounded.Album, MixesRoute, "Mix du jour, genres, décennies"),
-    Library("Bibliothèque", Icons.Rounded.LibraryMusic, LibraryRoute, "Toutes les sections"),
-    Search("Rechercher", Icons.Rounded.Search, SearchRoute, "Titres, albums, artistes"),
-    Albums("Albums", Icons.Rounded.GridView, SectionRoute("Albums"), "Section de la bibliothèque"),
-    Artists("Artistes", Icons.Rounded.Person, SectionRoute("Artists"), "Section de la bibliothèque"),
-    Songs("Morceaux", Icons.Rounded.MusicNote, SectionRoute("Songs"), "Section de la bibliothèque"),
-    Playlists("Playlists", Icons.AutoMirrored.Rounded.QueueMusic, SectionRoute("Playlists"), "Avec les titres aimés"),
-    Genres("Genres", Icons.Rounded.Category, SectionRoute("Genres"), "Section de la bibliothèque"),
-    Folders("Dossiers", Icons.Rounded.Folder, SectionRoute("Folders"), "Navigation dans les dossiers"),
-    ;
-
-    companion object {
-        val Default = listOf(Home, Mixes, Library, Search)
-        const val Max = 5
-    }
-}
-
-/** Les onglets choisis, Écouter toujours en premier ; sinon ceux par défaut. */
-fun tabsOf(names: List<String>): List<Tab> {
-    val picked = names.mapNotNull { n -> Tab.entries.firstOrNull { it.name == n } }.distinct().filter { it != Tab.Home }.take(Tab.Max - 1)
-    return if (picked.isEmpty()) Tab.Default else listOf(Tab.Home) + picked
-}
-
+/** Le profil actif (null tant qu'il n'est pas chargé). */
 val LocalProfil = staticCompositionLocalOf<Profil?> { null }
+
+/** Le contenu de la coquille, flouté sous les barres de verre flottantes. */
 val LocalHaze = staticCompositionLocalOf { HazeState() }
 
 @Composable
@@ -148,13 +113,17 @@ fun MainScaffold(profil: Profil?, openPlayerRequest: Boolean, onOpenPlayerConsum
     val scope = rememberCoroutineScope()
     val haze = rememberHazeState()
     val snackbar = remember { SnackbarHostState() }
-    val playerState by app.player.state.collectAsStateWithLifecycle()
+    // Seulement « un morceau est chargé » : la coquille n'est pas recomposée à chaque événement du lecteur
+    val loaded = app.player.current.collectAsStateWithLifecycle()
+    val hasTrack by remember { derivedStateOf { loaded.value != null } }
+    // Lecteur, favoris : collectés une fois ici pour toutes les lignes de morceau
+    val rowPlayback = rememberRowPlayback()
 
     val session by app.store.state.collectAsStateWithLifecycle()
     val tabs = remember(session.bottomTabs) { tabsOf(session.bottomTabs) }
-    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     // Un onglet retiré de la barre alors qu'il est ouvert (réglages ouverts depuis lui) reste
     // affiché jusqu'au prochain choix ; la barre ne montre alors aucune pastille.
+    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
     var menuTrack by remember { mutableStateOf<Track?>(null) }
     var menuRemove by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -165,153 +134,182 @@ fun MainScaffold(profil: Profil?, openPlayerRequest: Boolean, onOpenPlayerConsum
     val current = controllers.getValue(tab)
 
     LaunchedEffect(openPlayerRequest) {
-        if (openPlayerRequest) { if (playerState.current != null) playerOpen = true; onOpenPlayerConsumed() }
+        if (openPlayerRequest) {
+            // App lancée par le widget ou la notification : le lecteur se connecte encore, on l'attend
+            val ready = withTimeoutOrNull(4_000) { app.player.state.first { it.current != null } }
+            if (ready != null) playerOpen = true
+            onOpenPlayerConsumed()
+        }
     }
     LaunchedEffect(Unit) { app.player.errors.collect { snackbar.showSnackbar(it) } }
+    // Plus rien à jouer (arrêt, changement de profil) : le lecteur plein écran se referme, sans
+    // quoi il resterait « ouvert » et resurgirait seul au morceau suivant
+    val nothingPlaying = !hasTrack
+    LaunchedEffect(nothingPlaying) { if (nothingPlaying) playerOpen = false }
     // Au démarrage, la dernière écoute attend dans le mini-lecteur, en pause
     LaunchedEffect(Unit) {
         if (app.player.state.value.current != null) return@LaunchedEffect
-        runCatching {
-            val recent = app.repository.recent().distinctBy { it.path }.take(20)
-            if (recent.isNotEmpty()) {
-                val tracks = app.repository.tracksByPaths(recent.map { it.path })
-                val start = tracks.indexOfFirst { it.path == recent[0].path }.coerceAtLeast(0)
-                app.player.restore(tracks, start, (recent[0].lastPosition * 1000).toLong())
-            }
+        // D'abord la dernière écoute de cet appareil, à la seconde près (comme le widget) ;
+        // l'historique du serveur ne garde pas toujours la position
+        withContext(Dispatchers.IO) { app.repository.localResume() }?.let {
+            app.player.restore(it.tracks, it.index, it.positionMs)
+            return@LaunchedEffect
         }
+        // Sinon l'historique du serveur (même règle que la reprise par le casque ou la voiture)
+        app.repository.resumeQueue()?.let { app.player.restore(it.tracks, it.index, it.positionMs) }
     }
 
-    val navigator = remember(current) {
+    // Une seule instance pour toute la coquille (changer d'onglet ne recompose pas ce qui la lit) :
+    // elle agit sur la pile de l'onglet ouvert au moment de l'appel
+    val controller = rememberUpdatedState(current)
+    val navigator = remember {
         object : Navigator {
             override fun open(route: Any) {
                 playerOpen = false
-                current.navigate(route)
+                controller.value.navigate(route)
             }
-            override fun back() { current.popBackStack() }
-            override fun openPlayer() { playerOpen = true }
+            override fun back() { controller.value.popBackStack() }
             override fun trackMenu(track: Track, onRemoved: (() -> Unit)?) { menuRemove = onRemoved; menuTrack = track }
             override fun toast(message: String) { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(message) } }
         }
+    }
+
+    // Toucher l'onglet ouvert ramène à sa page de départ
+    fun selectTab(selected: Tab) {
+        if (selected == tab) controllers.getValue(selected).popBackStack(selected.root, inclusive = false)
+        else tab = selected
     }
 
     // Retour sur la racine d'un autre onglet : revenir à l'accueil
     val entry by current.currentBackStackEntryAsState()
     BackHandler(enabled = !playerOpen && tab != Tab.Home && entry != null && current.previousBackStackEntry == null) { tab = Tab.Home }
 
-    CompositionLocalProvider(
-        LocalNavigator provides navigator,
-        LocalBottomInset provides bottomHeight,
-        LocalProfil provides profil,
-        LocalHaze provides haze,
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().hazeSource(haze)) {
-                holder.SaveableStateProvider(tab.name) {
-                    TabHost(tab, controllers.getValue(tab))
-                }
-            }
+    // Le lecteur plein écran : ouvert, fini d'arriver et immobile, il couvre tout ; ce qu'il cache
+    // n'est plus dessiné (mais reste composé : listes et défilements sont gardés)
+    val playerShown = updateTransition(playerOpen && hasTrack, label = "player")
+    val cover = remember { PlayerCover() }
+    val hidden = Modifier.graphicsLayer {
+        val settled = playerShown.currentState && playerShown.targetState && !playerShown.isRunning
+        alpha = if (settled && cover.opaque) 0f else 1f
+    }
 
-            // Fondu discret derrière les éléments flottants du bas, pour la lisibilité
-            Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(bottomHeight + 24.dp)
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, Rm.colors.background.copy(alpha = 0.82f)))),
-            )
-            Column(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .onSizeChanged { bottomHeight = with(density) { it.height.toDp() } },
-            ) {
-                SnackbarHost(snackbar, Modifier.padding(horizontal = 12.dp)) { data ->
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Tablette : les onglets, avec leur nom, rejoignent le mini-lecteur sur une seule ligne en bas
+        val wide = maxWidth >= WideMinWidth
+        // La barre unique (onglets + mini-lecteur) ne tient qu'à partir de 1000 dp (tablette à
+        // l'horizontale) ; en dessous, la disposition du téléphone, resserrée au centre
+        val inlineBar = maxWidth >= 1000.dp
+        val contentWidth = maxWidth
+        SideEffect {
+            ContentWidth.value = contentWidth
+            ContentWidth.wide = wide
+        }
+        CompositionLocalProvider(
+            LocalNavigator provides navigator,
+            LocalRowPlayback provides rowPlayback,
+            LocalBottomInset provides bottomHeight,
+            LocalProfil provides profil,
+            LocalHaze provides haze,
+            // Verre dépoli calculé en demi-résolution : même rendu pour un flou si large, bien moins cher
+            LocalHazePerformanceMode provides HazePerformanceMode.Performance,
+            LocalWide provides wide,
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().then(hidden).hazeSource(haze)) {
+                    holder.SaveableStateProvider(tab.name) {
+                        TabHost(tab, controllers.getValue(tab))
+                    }
+                }
+
+                // Fondu discret derrière les éléments flottants du bas, pour la lisibilité
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(bottomHeight + 24.dp).then(hidden)
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Rm.colors.background.copy(alpha = 0.82f)))),
+                )
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .then(if (inlineBar) Modifier.navigationBarsPadding().padding(bottom = 8.dp) else Modifier)
+                        .onSizeChanged { bottomHeight = with(density) { it.height.toDp() } }
+                        .then(hidden),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val reach by app.reach.state.collectAsStateWithLifecycle()
+                    AnimatedVisibility(
+                        visible = reach != Reach.Online,
+                        enter = slideInVertically { it } + fadeIn(),
+                        exit = slideOutVertically { it } + fadeOut(),
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    ) {
+                        ReachPill(reach, haze, onRetry = { app.reach.retry() })
+                    }
+                    if (inlineBar) {
+                        // Une seule capsule : les onglets à gauche, le mini-lecteur dans la même barre
+                        // La capsule s'élargit depuis le centre quand un morceau arrive, et se resserre après ;
+                        // l'animation n'est lue qu'à la mise en page et au dessin de la barre
+                        val open by animateFloatAsState(
+                            if (hasTrack) 1f else 0f,
+                            spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
+                            label = "barOpen",
+                        )
+                        WideTabBar(
+                            tabs, tab, haze, { open },
+                            modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp),
+                            onSelect = ::selectTab,
+                        ) {
+                            Box(Modifier.padding(horizontal = 10.dp).width(1.dp).height(30.dp).background(Rm.colors.label.copy(alpha = 0.12f)))
+                            MiniPlayer(onOpen = { playerOpen = true }, modifier = Modifier.weight(1f), embedded = true)
+                        }
+                    } else {
+                        AnimatedVisibility(
+                            visible = hasTrack,
+                            enter = slideInVertically { it } + fadeIn(),
+                            exit = slideOutVertically { it } + fadeOut(),
+                        ) {
+                            MiniPlayer(
+                                onOpen = { playerOpen = true },
+                                modifier = Modifier
+                                    .then(if (wide) Modifier.widthIn(max = 640.dp) else Modifier)
+                                    .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp),
+                            )
+                        }
+                        TabBar(
+                            tabs, tab, haze,
+                            modifier = Modifier
+                                .then(if (wide) Modifier.widthIn(max = 640.dp) else Modifier)
+                                .navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
+                            onSelect = ::selectTab,
+                        )
+                    }
+                }
+
+                playerShown.AnimatedVisibility(
+                    visible = { it },
+                    enter = slideInVertically(tween(380)) { it },
+                    exit = slideOutVertically(tween(300)) { it },
+                ) {
+                    NowPlayingScreen(onClose = { playerOpen = false }, cover = cover)
+                }
+
+                // Les messages passent au-dessus de tout, lecteur plein écran compris
+                val overPlayer = playerOpen && hasTrack
+                SnackbarHost(
+                    snackbar,
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .then(if (overPlayer) Modifier.navigationBarsPadding().padding(bottom = 96.dp) else Modifier.padding(bottom = bottomHeight))
+                        .padding(horizontal = 12.dp),
+                ) { data ->
                     Snackbar(
                         data, shape = RoundedCornerShape(14.dp),
                         containerColor = Rm.colors.surfaceHigh, contentColor = Rm.colors.label,
                         actionColor = Rm.colors.accentText,
                     )
                 }
-                AnimatedVisibility(
-                    visible = playerState.current != null,
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
-                ) {
-                    MiniPlayer(onOpen = { playerOpen = true }, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 10.dp))
-                }
-                TabBar(tabs, tab, haze) { selected ->
-                    if (selected == tab) {
-                        controllers.getValue(selected).popBackStack(selected.root, inclusive = false)
-                    } else tab = selected
-                }
             }
 
-            AnimatedVisibility(
-                visible = playerOpen && playerState.current != null,
-                enter = slideInVertically(tween(380)) { it },
-                exit = slideOutVertically(tween(300)) { it },
-            ) {
-                NowPlayingScreen(onClose = { playerOpen = false })
-            }
-        }
-
-        menuTrack?.let { TrackMenuSheet(it, onRemove = menuRemove, onDismiss = { menuTrack = null; menuRemove = null }) }
-    }
-}
-
-/**
- * Barre d'onglets flottante en « liquid glass » (comme iOS) : capsule de verre dépoli au-dessus
- * du contenu, reflet et liseré clairs, et une pastille de verre qui glisse sous l'onglet actif.
- */
-@Composable
-internal fun TabBar(
-    tabs: List<Tab>, selected: Tab, haze: HazeState?,
-    modifier: Modifier = Modifier.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
-    onSelect: (Tab) -> Unit,
-) {
-    val c = Rm.colors
-    val shape = RoundedCornerShape(percent = 50)
-    BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
-            .then(modifier)
-            .height(66.dp)
-            .liquidGlass(haze, shape)
-            .padding(5.dp),
-    ) {
-        val count = tabs.size
-        val tabWidth = maxWidth / count
-        val index = tabs.indexOf(selected)
-        val x by animateDpAsState(tabWidth * index.coerceAtLeast(0), spring(dampingRatio = 0.72f, stiffness = 420f), label = "tab")
-        // Pastille de verre sous l'onglet actif
-        if (index >= 0) Box(
-            Modifier
-                .offset(x = x)
-                .width(tabWidth)
-                .fillMaxHeight()
-                .glassPill(shape),
-        )
-        Row(Modifier.fillMaxSize()) {
-            tabs.forEach { t ->
-                val active = t == selected
-                val tint by animateColorAsState(if (active) c.accentText else c.label.copy(alpha = 0.72f), label = "tint")
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(shape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() }, indication = null,
-                            role = androidx.compose.ui.semantics.Role.Tab,
-                        ) { onSelect(t) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
-                ) {
-                    Icon(t.icon, null, tint = tint, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        t.label, color = tint, fontSize = 11.sp, maxLines = 1,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    )
-                }
-            }
+            menuTrack?.let { TrackMenuSheet(it, onRemove = menuRemove, onDismiss = { menuTrack = null; menuRemove = null }) }
         }
     }
 }
@@ -336,12 +334,10 @@ private fun TabHost(tab: Tab, controller: NavHostController) {
         composable<PlaylistRoute> { PlaylistScreen(it.toRoute()) }
         composable<LikedRoute> { LikedScreen() }
         composable<MixRoute> { MixScreen(it.toRoute()) }
+        composable<MixEditorRoute> { MixEditorScreen(it.toRoute()) }
         composable<GenreRoute> { GenreScreen(it.toRoute()) }
         composable<AlbumsRoute> { AlbumsScreen() }
-        composable<ArtistsRoute> { ArtistsScreen() }
-        composable<SongsRoute> { SongsScreen() }
         composable<PlaylistsRoute> { PlaylistsScreen() }
-        composable<GenresRoute> { GenresScreen() }
         composable<SectionRoute> { LibrarySectionScreen(it.toRoute<SectionRoute>().section) }
         composable<TabsRoute> { TabsSettingsScreen() }
     }

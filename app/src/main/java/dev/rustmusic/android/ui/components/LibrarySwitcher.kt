@@ -1,4 +1,4 @@
-package dev.rustmusic.android.ui.library
+package dev.rustmusic.android.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -25,10 +25,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rustmusic.android.app
-import dev.rustmusic.android.ui.components.ChoiceMenu
-import dev.rustmusic.android.ui.components.Load
-import dev.rustmusic.android.ui.components.rememberLoad
 import dev.rustmusic.android.ui.theme.Rm
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /** « Musique · 4 812 titres ▾ » : la bibliothèque active, et le choix d'une autre s'il y en a plusieurs. */
@@ -36,13 +35,15 @@ import kotlinx.coroutines.launch
 fun LibrarySwitcher(modifier: Modifier = Modifier) {
     val app = LocalContext.current.app
     val scope = rememberCoroutineScope()
-    val session by app.store.state.collectAsStateWithLifecycle()
-    val libraries = rememberLoad("libraries") { app.repository.libraries(force = true) }
+    // La bibliothèque active seulement : pas de recomposition quand les jetons se renouvellent
+    val libraryId by remember(app) { app.store.state.map { it.libraryId }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(app.store.current.libraryId)
+    val libraries = rememberLoad("libraries", library = false) { app.repository.libraries(force = true) }
     val libs = (libraries.state as? Load.Ok)?.value.orEmpty()
     if (libs.isEmpty()) return
-    val active = libs.firstOrNull { it.id == session.libraryId } ?: libs.firstOrNull { it.isDefault } ?: libs.first()
+    val active = libs.firstOrNull { it.id == libraryId } ?: libs.firstOrNull { it.isDefault } ?: libs.first()
     var menu by remember { mutableStateOf(false) }
-    val count = fmt(active.totalTracks)
+    val count = formatCount(active.totalTracks)
 
     Box(modifier) {
         Row(
@@ -59,7 +60,7 @@ fun LibrarySwitcher(modifier: Modifier = Modifier) {
         ChoiceMenu(
             menu, "Bibliothèque", libs.map { it.name }, libs.indexOf(active),
             onDismiss = { menu = false },
-            subtitles = libs.map { "${fmt(it.totalTracks)} titres · ${fmt(it.totalAlbums)} albums" },
+            subtitles = libs.map { "${formatCount(it.totalTracks)} titres · ${formatCount(it.totalAlbums)} albums" },
             width = 260.dp, offsetY = 34.dp,
         ) { i ->
             menu = false
@@ -67,5 +68,3 @@ fun LibrarySwitcher(modifier: Modifier = Modifier) {
         }
     }
 }
-
-private fun fmt(n: Long) = "%,d".format(n).replace(',', ' ')

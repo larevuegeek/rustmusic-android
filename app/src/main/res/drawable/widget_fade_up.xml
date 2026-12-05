@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Grand format : la couleur de la pochette monte du bas (teinté par le code ; vert sombre dans l'aperçu) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="90" android:startColor="#FF16211C" android:centerColor="#D916211C"
+        android:centerY="0.3" android:endColor="#0016211C" />
+</shape>

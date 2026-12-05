@@ -9,13 +9,6 @@ import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.Camera
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.ExperimentalGetImage
-import androidx.camera.core.ImageAnalysis
-import androidx.camera.core.Preview
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -56,14 +49,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,20 +81,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.common.InputImage
 import dev.rustmusic.android.ui.components.PrimaryButton
 import dev.rustmusic.android.ui.theme.Rm
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.concurrent.Executors
 
 /** Côté de la fenêtre de visée. */
 private val Frame = 256.dp
@@ -140,22 +124,34 @@ internal fun ScanStep(state: OnboardingState, onCode: (Uri) -> Unit, onManual: (
     var hasTorch by remember { mutableStateOf(false) }
     var detected by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
-    var lastRaw by remember { mutableStateOf<String?>(null) }
-    var lastAt by remember { mutableLongStateOf(0L) }
+    // Le code envoyé à l'appairage, et celui qu'on ignore après un échec tant qu'il reste dans le cadre
+    var submitted by remember { mutableStateOf<String?>(null) }
+    var ignored by remember { mutableStateOf<String?>(null) }
+    var ignoredSeenAt by remember { mutableLongStateOf(0L) }
     var hole by remember { mutableStateOf(Rect.Zero) }
 
-    // L'appairage a échoué : on reprend la visée
-    LaunchedEffect(state.busy, state.error) { if (!state.busy && state.error != null) detected = false }
+    // L'appairage a échoué (chaque erreur a son numéro, même si le message est identique) : on
+    // reprend la visée, sans renvoyer ce code-là tant qu'il est devant la caméra
+    LaunchedEffect(state.busy, state.errorId) {
+        if (detected && !state.busy && state.error != null) {
+            detected = false
+            ignored = submitted
+            ignoredSeenAt = SystemClock.elapsedRealtime()
+        }
+    }
 
     fun onRaw(raw: String) {
         if (detected || state.busy) return
         val now = SystemClock.elapsedRealtime()
-        if (raw == lastRaw && now - lastAt < 2500) return // même code juste après une erreur : on ne boucle pas
-        lastRaw = raw
-        lastAt = now
+        if (raw == ignored && now - ignoredSeenAt < LeaveFrameMs) {
+            ignoredSeenAt = now // toujours dans le cadre : on attend qu'il en sorte, ou « Réessayer »
+            return
+        }
+        ignored = null
         if (raw.startsWith("rustmusic://")) {
             detected = true
             localError = null
+            submitted = raw
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             scope.launch {
                 delay(450)
@@ -163,6 +159,8 @@ internal fun ScanStep(state: OnboardingState, onCode: (Uri) -> Unit, onManual: (
             }
         } else {
             localError = "Ce QR code ne vient pas d'un serveur RustMusic"
+            ignored = raw
+            ignoredSeenAt = now
             haptics.performHapticFeedback(HapticFeedbackType.Reject)
         }
     }
@@ -213,7 +211,7 @@ internal fun ScanStep(state: OnboardingState, onCode: (Uri) -> Unit, onManual: (
                 Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) {
                     when {
                         state.busy -> StatusPill("Appairage en cours…", busy = true)
-                        state.error != null -> StatusPill(state.error)
+                        state.error != null -> StatusPill(state.error, onRetry = if (ignored != null) ({ ignored = null }) else null)
                         localError != null -> StatusPill(localError!!)
                     }
                 }
@@ -400,80 +398,28 @@ private fun GlassPill(text: String, icon: ImageVector, onCamera: Boolean, onClic
     }
 }
 
-/** Message d'état sous la visée : appairage en cours, ou erreur. */
+/** Un code refusé est de nouveau lu après cette absence du cadre. */
+private const val LeaveFrameMs = 1500L
+
+/** Message d'état sous la visée : appairage en cours, ou erreur (avec « Réessayer » le même code). */
 @Composable
-private fun StatusPill(text: String, busy: Boolean = false) {
+private fun StatusPill(text: String, busy: Boolean = false, onRetry: (() -> Unit)? = null) {
     Row(
         Modifier
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.5f))
             .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+            .then(if (onRetry != null) Modifier.clickable(role = Role.Button, onClickLabel = "Réessayer", onClick = onRetry) else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (busy) CircularProgressIndicator(color = Rm.colors.accent, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
         else Icon(Icons.Rounded.ErrorOutline, null, tint = Rm.colors.danger, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
-        Text(text, color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall, maxLines = 2)
-    }
-}
-
-/** Aperçu caméra (CameraX) analysé par ML Kit ; ne lit que les QR codes. */
-@OptIn(ExperimentalGetImage::class)
-@Composable
-private fun CameraPreview(
-    torch: Boolean,
-    paused: Boolean,
-    onRaw: (String) -> Unit,
-    onTorchAvailable: (Boolean) -> Unit,
-    onUnavailable: () -> Unit,
-) {
-    val context = LocalContext.current
-    val owner = LocalLifecycleOwner.current
-    val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
-    val latestRaw by rememberUpdatedState(onRaw)
-    val latestPaused by rememberUpdatedState(paused)
-    var camera by remember { mutableStateOf<Camera?>(null) }
-
-    DisposableEffect(owner) {
-        val executor = Executors.newSingleThreadExecutor()
-        val scanner = BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
-        val future = ProcessCameraProvider.getInstance(context)
-        var disposed = false
-        future.addListener({
-            if (disposed) return@addListener
-            runCatching {
-                val provider = future.get()
-                val selector = when {
-                    provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) -> CameraSelector.DEFAULT_BACK_CAMERA
-                    provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.DEFAULT_FRONT_CAMERA
-                    else -> error("Aucune caméra")
-                }
-                val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-                val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
-                analysis.setAnalyzer(executor) { proxy ->
-                    val image = proxy.image
-                    if (image == null || latestPaused) {
-                        proxy.close()
-                        return@setAnalyzer
-                    }
-                    scanner.process(InputImage.fromMediaImage(image, proxy.imageInfo.rotationDegrees))
-                        .addOnSuccessListener { codes -> codes.firstNotNullOfOrNull { it.rawValue }?.let { latestRaw(it) } }
-                        .addOnCompleteListener { proxy.close() }
-                }
-                provider.unbindAll()
-                val bound = provider.bindToLifecycle(owner, selector, preview, analysis)
-                camera = bound
-                onTorchAvailable(bound.cameraInfo.hasFlashUnit())
-            }.onFailure { onUnavailable() }
-        }, ContextCompat.getMainExecutor(context))
-        onDispose {
-            disposed = true
-            runCatching { if (future.isDone) future.get().unbindAll() }
-            scanner.close()
-            executor.shutdown()
+        Text(text, color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
+        if (onRetry != null) {
+            Spacer(Modifier.width(10.dp))
+            Text("Réessayer", color = Rm.colors.accent, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
-    LaunchedEffect(camera, torch) { camera?.cameraControl?.enableTorch(torch) }
-    AndroidView({ previewView }, Modifier.fillMaxSize())
 }

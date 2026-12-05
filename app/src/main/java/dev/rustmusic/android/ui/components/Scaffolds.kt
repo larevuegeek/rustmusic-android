@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,13 +34,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,6 +53,21 @@ import dev.rustmusic.android.ui.theme.Rm
 
 /** Hauteur occupée en bas par le mini-lecteur et la barre d'onglets. */
 val LocalBottomInset = compositionLocalOf { 0.dp }
+
+/** Écran large (tablette, téléphone pliant ouvert) : barre d'onglets à gauche, mises en page plus larges. */
+val LocalWide = compositionLocalOf { false }
+
+/** À partir de cette largeur, l'app passe en mise en page tablette. */
+val WideMinWidth = 600.dp
+
+/**
+ * Largeur du contenu (l'écran moins la barre latérale), tenue à jour par l'écran principal. Lue
+ * aussi par les grilles construites dans les LazyColumn, hors des fonctions @Composable.
+ */
+object ContentWidth {
+    var value by mutableStateOf(0.dp)
+    var wide by mutableStateOf(false)
+}
 
 /**
  * Écran racine d'un onglet : grand titre en tête de liste, petit titre flouté en haut dès
@@ -121,10 +140,13 @@ fun DetailScaffold(
     collapseAfter: Int = 1,
     actions: @Composable (() -> Unit)? = null,
     contentTop: Dp = 0.dp,
+    /** Sur grand écran, la largeur maximale du contenu, centré (formulaires). */
+    maxContentWidth: Dp? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val nav = LocalNavigator.current
-    val threshold = with(LocalDensity.current) { 150.dp.toPx() }
+    // Sur grand écran, l'en-tête en affiche garde son grand titre plus bas : la barre se pose plus tôt
+    val threshold = with(LocalDensity.current) { (if (LocalWide.current) 300.dp else 150.dp).toPx() }
     // La barre se pose dès que l'en-tête (premier élément) est presque sorti, sans attendre qu'il ait disparu
     val collapsed by remember {
         derivedStateOf {
@@ -132,13 +154,19 @@ fun DetailScaffold(
                 state.layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.index == 0 && it.offset + it.size < threshold } == true
         }
     }
-    val alpha by animateFloatAsState(if (collapsed) 1f else 0f, label = "bar")
+    // Le fondu n'est lu qu'au dessin ; la composition ne suit que le passage à mi-chemin
+    val alphaState = animateFloatAsState(if (collapsed) 1f else 0f, label = "bar")
+    val alpha by alphaState
+    val onImage by remember(overImage) { derivedStateOf { overImage && alphaState.value < 0.5f } }
     val bottom = LocalBottomInset.current
 
-    Box(Modifier.fillMaxSize().background(Rm.colors.background)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Rm.colors.background)) {
+        // Marges qui ramènent le contenu à [maxContentWidth], centré ; la liste défile toujours sur toute la largeur
+        val side = maxContentWidth?.let { ((maxWidth - it) / 2).coerceAtLeast(0.dp) } ?: 0.dp
+        val bar = Rm.colors.bar
         LazyColumn(
             state = state,
-            contentPadding = PaddingValues(top = contentTop, bottom = bottom + 24.dp),
+            contentPadding = PaddingValues(start = side, end = side, top = contentTop, bottom = bottom + 24.dp),
             modifier = Modifier.fillMaxSize(),
             content = content,
         )
@@ -146,11 +174,10 @@ fun DetailScaffold(
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(Rm.colors.bar.copy(alpha = 0.94f * alpha))
+                .drawBehind { drawRect(bar.copy(alpha = 0.94f * alpha)) }
                 .statusBarsPadding()
                 .height(48.dp),
         ) {
-            val onImage = overImage && alpha < 0.5f
             if (overImage) SystemBarIcons(lightIcons = onImage || Rm.colors.isDark)
             Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = nav::back) {

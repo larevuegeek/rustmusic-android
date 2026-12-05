@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.Authenticator
+import okhttp3.Cache
+import okhttp3.CacheControl
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
@@ -20,6 +22,8 @@ import okhttp3.Route
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 val AppJson = Json {
@@ -39,7 +43,7 @@ const val SUPPORTED_CODECS = "flac,mp3,aac,vorbis,opus,wav"
  * même Retrofit sert même quand on change de serveur. Le jeton d'accès (15 min) est renouvelé
  * sur un 401 avec le refresh token, qui tourne à chaque renouvellement.
  */
-class ApiClient(private val store: SessionStore) {
+class ApiClient(private val store: SessionStore, val reach: Reachability, cacheDir: File) {
 
     private val _signedOut = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     /** Émis quand la session est révoquée côté serveur : retour à l'écran de connexion. */
@@ -53,7 +57,7 @@ class ApiClient(private val store: SessionStore) {
     private val rewriteHost = Interceptor { chain ->
         val request = chain.request()
         if (request.url.host != PLACEHOLDER_HOST) return@Interceptor chain.proceed(request)
-        val base = server() ?: throw java.io.IOException("Aucun serveur configuré")
+        val base = server() ?: throw IOException("Aucun serveur configuré")
         val url = base.newBuilder()
             .addPathSegments(request.url.encodedPath.trimStart('/'))
             .encodedQuery(request.url.encodedQuery)
@@ -61,11 +65,15 @@ class ApiClient(private val store: SessionStore) {
         chain.proceed(request.newBuilder().url(url).build())
     }
 
+    /** Qui appelle : l'application mobile, et le nom du téléphone (liste des appareils connectés). */
+    private fun Request.Builder.clientHeaders(): Request.Builder = this
+        .header("X-RustMusic-Client", "mobile")
+        .header("X-RustMusic-Device", deviceName)
+
     private val headers = Interceptor { chain ->
         val request = chain.request()
         val builder = request.newBuilder()
-            .header("X-RustMusic-Client", "mobile")
-            .header("X-RustMusic-Device", deviceName)
+            .clientHeaders()
             .header("User-Agent", "RustMusic-Android/${BuildConfig.VERSION_NAME}")
         val session = store.current
         if (isOurServer(request.url)) {
@@ -77,6 +85,76 @@ class ApiClient(private val store: SessionStore) {
         chain.proceed(builder.build())
     }
 
+    /** Chaque réponse ou échec réseau du serveur renseigne [Reachability] (pas les lectures du cache). */
+    private val reachReport = Interceptor { chain ->
+        val request = chain.request()
+        if (!isOurServer(request.url) || request.cacheControl.onlyIfCached) return@Interceptor chain.proceed(request)
+        try {
+            chain.proceed(request).also { reach.reportSuccess() }
+        } catch (e: IOException) {
+            if (!chain.call().isCanceled()) reach.reportFailure()
+            throw e
+        }
+    }
+
+    /**
+     * Hors ligne ou serveur injoignable : une page de l'API déjà vue est resservie depuis le
+     * cache HTTP (sa dernière version), plutôt qu'un écran d'erreur.
+     */
+    private val offlineFallback = Interceptor { chain ->
+        val request = chain.request()
+        val api = request.method == "GET" && isOurServer(request.url) && isCachedApi(request.url.encodedPath)
+        // Serveur déjà connu injoignable : le cache tout de suite, plutôt qu'attendre le délai de connexion
+        // (la sonde de [Reachability] prévient quand il revient, et les écrans se rechargent)
+        if (api && (reach.isOffline || reach.isServerDown)) {
+            val cached = chain.proceed(request.newBuilder().cacheControl(CacheControl.FORCE_CACHE).build())
+            if (cached.code != 504) return@Interceptor cached
+            cached.close()
+        }
+        try {
+            chain.proceed(request)
+        } catch (e: IOException) {
+            if (!api || chain.call().isCanceled()) throw e
+            val cached = chain.proceed(request.newBuilder().cacheControl(CacheControl.FORCE_CACHE).build())
+            if (cached.code == 504) { cached.close(); throw e }
+            cached
+        }
+    }
+
+    /**
+     * Ce que le cache HTTP garde : les réponses de l'API (toujours revalidées en ligne, propres
+     * à chaque profil), jamais les flux ni les pochettes, qui ont leurs propres caches.
+     */
+    private val cachePolicy = Interceptor { chain ->
+        val request = chain.request()
+        val response = chain.proceed(request)
+        if (request.method != "GET" || !isOurServer(request.url)) return@Interceptor response
+        if (response.isSuccessful && isCachedApi(request.url.encodedPath)) {
+            response.newBuilder()
+                .header("Cache-Control", "max-age=0")
+                .header("Vary", "X-Profil-Id")
+                .removeHeader("Pragma").removeHeader("Expires")
+                .build()
+        } else {
+            response.newBuilder().header("Cache-Control", "no-store").build()
+        }
+    }
+
+    private fun isCachedApi(path: String) =
+        path.startsWith("/api/") && !path.startsWith("/api/stream") && !path.startsWith("/api/covers") && !path.startsWith("/api/auth") &&
+            // L'état d'un lecteur du réseau change sans cesse : jamais resservi depuis le cache
+            !path.startsWith("/api/network")
+
+    /** Le serveur répond-il ? (pour la sonde de [Reachability]) */
+    suspend fun ping(): Boolean = withContext(Dispatchers.IO) {
+        val base = server() ?: return@withContext false
+        catching { bare.newCall(serverInfoRequest(base)).execute().use { it.isSuccessful } }.getOrDefault(false)
+    }
+
+    /** La fiche du serveur (`api/server`), ouverte sans session. */
+    private fun serverInfoRequest(base: HttpUrl): Request =
+        Request.Builder().url(base.newBuilder().addPathSegments("api/server").build()).build()
+
     private fun isOurServer(url: HttpUrl): Boolean {
         val base = server() ?: return false
         return url.host == base.host && url.port == base.port
@@ -87,7 +165,7 @@ class ApiClient(private val store: SessionStore) {
     private val authenticator = object : Authenticator {
         override fun authenticate(route: Route?, response: Response): Request? {
             val request = response.request
-            if (!isOurServer(request.url) || request.url.encodedPath.contains("/api/auth/")) return null
+            if (!isOurServer(request.url) || isPublicAuth(request.url.encodedPath)) return null
             if (responseCount(response) >= 2) return null
             val sentToken = request.header("Authorization")?.removePrefix("Bearer ")
 
@@ -98,18 +176,45 @@ class ApiClient(private val store: SessionStore) {
                     return request.newBuilder().header("Authorization", "Bearer ${session.accessToken}").build()
                 }
                 val refresh = session.refreshToken ?: return null
-                val fresh = refreshSession(refresh)
-                if (fresh == null) {
-                    store.updateBlocking { it.copy(accessToken = null, refreshToken = null) }
-                    _signedOut.tryEmit(Unit)
-                    return null
+                when (val result = refreshSession(refresh)) {
+                    is Refresh.Renewed -> {
+                        val fresh = result.session
+                        store.updateBlocking {
+                            it.copy(accessToken = fresh.accessToken, refreshToken = fresh.refreshToken, sessionId = fresh.sessionId ?: it.sessionId)
+                        }
+                        return request.newBuilder().header("Authorization", "Bearer ${fresh.accessToken}").build()
+                    }
+                    // Le serveur a refusé le refresh token : la session est finie
+                    Refresh.Rejected -> {
+                        store.updateBlocking { it.copy(accessToken = null, refreshToken = null) }
+                        _signedOut.tryEmit(Unit)
+                        return null
+                    }
+                    // Serveur injoignable ou en difficulté : on garde la session, seule cette requête échoue
+                    // (en erreur réseau : le cache hors ligne peut encore servir, et rien ne se lit comme un refus)
+                    Refresh.Failed -> {
+                        response.close()
+                        throw IOException("Session non renouvelée : serveur injoignable")
+                    }
                 }
-                store.updateBlocking {
-                    it.copy(accessToken = fresh.accessToken, refreshToken = fresh.refreshToken, sessionId = fresh.sessionId ?: it.sessionId)
-                }
-                return request.newBuilder().header("Authorization", "Bearer ${fresh.accessToken}").build()
             }
         }
+    }
+
+    /**
+     * Les routes d'authentification sans session (connexion, renouvellement, code de double
+     * authentification, appairage, mot de passe oublié) : jamais de renouvellement sur leur 401.
+     * Les autres (`auth/sessions`, `auth/2fa`, `auth/password`…) demandent une session comme le reste.
+     */
+    private fun isPublicAuth(path: String): Boolean {
+        val p = path.trimEnd('/')
+        return PUBLIC_AUTH.any { p.endsWith("/api/auth/$it") }
+    }
+
+    private sealed interface Refresh {
+        class Renewed(val session: AppSession) : Refresh
+        data object Rejected : Refresh
+        data object Failed : Refresh
     }
 
     private fun responseCount(response: Response): Int {
@@ -119,24 +224,31 @@ class ApiClient(private val store: SessionStore) {
         return count
     }
 
-    private fun refreshSession(refreshToken: String): AppSession? {
-        val base = server() ?: return null
+    /**
+     * Renouvelle la session. Seul un refus explicite du serveur (400, 401, 403) y met fin ; une
+     * coupure, un délai dépassé ou une erreur 5xx/429 laissent les jetons en place.
+     */
+    private fun refreshSession(refreshToken: String): Refresh {
+        val base = server() ?: return Refresh.Failed
         val body = AppJson.encodeToString(RefreshRequest.serializer(), RefreshRequest(refreshToken))
             .toRequestBody(JSON)
         val request = Request.Builder()
             .url(base.newBuilder().addPathSegments("api/auth/refresh").build())
             .post(body)
-            .header("X-RustMusic-Client", "mobile")
-            .header("X-RustMusic-Device", deviceName)
+            .clientHeaders()
             .build()
         return runCatching {
             bare.newCall(request).execute().use { res ->
-                if (!res.isSuccessful) return null
-                val text = res.body.string()
-                val envelope = AppJson.decodeFromString(Envelope.serializer(AppSession.serializer()), text)
-                envelope.data
+                when {
+                    res.code == 400 || res.code == 401 || res.code == 403 -> Refresh.Rejected
+                    !res.isSuccessful -> Refresh.Failed
+                    else -> {
+                        val envelope = AppJson.decodeFromString(Envelope.serializer(AppSession.serializer()), res.body.string())
+                        envelope.data?.let { Refresh.Renewed(it) } ?: Refresh.Failed
+                    }
+                }
             }
-        }.getOrNull()
+        }.getOrDefault(Refresh.Failed)
     }
 
     /** Client sans session, pour sonder un serveur et renouveler les jetons. */
@@ -145,12 +257,18 @@ class ApiClient(private val store: SessionStore) {
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
 
+    init { reach.ping = { ping() } }
+
     /** Client complet : API, pochettes (Coil) et flux audio (Media3). */
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        .cache(Cache(cacheDir.resolve("http"), 50L * 1024 * 1024))
         .addInterceptor(rewriteHost)
+        .addInterceptor(offlineFallback)
+        .addInterceptor(reachReport)
         .addInterceptor(headers)
+        .addNetworkInterceptor(cachePolicy)
         .authenticator(authenticator)
         .apply {
             if (BuildConfig.DEBUG) {
@@ -173,13 +291,12 @@ class ApiClient(private val store: SessionStore) {
         for (candidate in candidates) {
             try {
                 val url = candidate.toHttpUrlOrNull() ?: continue
-                val request = Request.Builder().url(url.newBuilder().addPathSegments("api/server").build()).build()
-                bare.newCall(request).execute().use { res ->
-                    if (!res.isSuccessful) throw java.io.IOException("Réponse HTTP ${res.code}")
+                bare.newCall(serverInfoRequest(url)).execute().use { res ->
+                    if (!res.isSuccessful) throw IOException("Réponse HTTP ${res.code}")
                     val info = AppJson.decodeFromString(Envelope.serializer(ServerInfo.serializer()), res.body.string()).data
-                        ?: throw java.io.IOException("Réponse inattendue")
+                        ?: throw IOException("Réponse inattendue")
                     if (info.product != null && info.product != "rustmusic-server") {
-                        throw java.io.IOException("Ce n'est pas un serveur RustMusic")
+                        throw IOException("Ce n'est pas un serveur RustMusic")
                     }
                     return@withContext candidate.trimEnd('/') to info
                 }
@@ -232,10 +349,10 @@ class ApiClient(private val store: SessionStore) {
             .build().toString()
     }
 
-    fun notifySignedOut() { _signedOut.tryEmit(Unit) }
-
     companion object {
         const val PLACEHOLDER_HOST = "rustmusic.invalid"
+        /** Routes de `/api/auth/` ouvertes sans session (voir `AuthController` du serveur). */
+        private val PUBLIC_AUTH = listOf("login", "refresh", "logout", "2fa/verify", "pairing/claim", "password/forgot", "password/reset")
         private val JSON = "application/json; charset=utf-8".toMediaType()
     }
 }

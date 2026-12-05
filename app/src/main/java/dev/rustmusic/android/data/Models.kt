@@ -1,8 +1,14 @@
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package dev.rustmusic.android.data
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** Enveloppe de toutes les réponses JSON : `{ valid, data, errors }`. */
 @Serializable
@@ -11,6 +17,13 @@ data class Envelope<T>(
     val data: T? = null,
     val errors: Map<String, String> = emptyMap(),
 )
+
+/** L'identifiant rendu par une création : un nombre, ou un objet avec un champ `id`. */
+fun JsonElement?.idOrNull(): Long? = when (this) {
+    is JsonObject -> (this["id"] as? JsonPrimitive)?.content?.toLongOrNull()
+    is JsonPrimitive -> content.toLongOrNull()
+    else -> null
+}
 
 // ─── Serveur et session ───
 
@@ -395,3 +408,112 @@ data class ChangePasswordRequest(@SerialName("current_password") val currentPass
 
 @Serializable
 data class LastfmBeginRequest(@SerialName("api_key") val apiKey: String? = null, @SerialName("api_secret") val apiSecret: String? = null)
+
+// ─── Vos mix (playlists auto tirées chaque jour) ───
+
+/**
+ * Une règle (« ingrédient ») : un champ, un opérateur, une valeur (texte, nombre, paire pour
+ * « entre », rien pour « est vide »). Une règle peut aussi être un groupe ([match] + [rules]),
+ * créé sur le bureau : l'éditeur du téléphone le garde tel quel.
+ */
+@Serializable
+data class SmartRule(
+    val field: String? = null,
+    val op: String? = null,
+    val value: JsonElement? = null,
+    val match: String? = null,
+    val rules: List<SmartRule>? = null,
+) {
+    val isGroup: Boolean get() = rules != null
+}
+
+/** Le tirage : combien de titres, dans quel ordre (« random » pour un mix). */
+@Serializable
+data class SmartLimit(@EncodeDefault val count: Int? = null, @EncodeDefault val sort: String? = null, @EncodeDefault val desc: Boolean = false)
+
+/** Les règles d'un mix : toutes (« all ») ou au moins une (« any »). */
+@Serializable
+data class SmartRules(@EncodeDefault val match: String = "all", @EncodeDefault val rules: List<SmartRule> = emptyList(), val limit: SmartLimit? = null)
+
+@Serializable
+data class SmartField(val key: String, val kind: String, val label: String)
+
+@Serializable
+data class SmartOperator(val key: String, val label: String, val arity: Int = 1)
+
+/** Les champs et opérateurs que comprend le serveur, avec leurs libellés. */
+@Serializable
+data class SmartVocabulary(val fields: List<SmartField> = emptyList(), val operators: Map<String, List<SmartOperator>> = emptyMap())
+
+@Serializable
+data class SmartRulesBody(val rules: SmartRules)
+
+/** Une ligne de l'aperçu d'un mix : le serveur n'en donne qu'un résumé, le chemin suffit. */
+@Serializable
+data class SmartPreviewRow(val path: String)
+
+@Serializable
+data class SmartPlaylistRequest(
+    val name: String,
+    val color: String,
+    val icon: String,
+    val rules: SmartRules,
+    @EncodeDefault @SerialName("is_mix") val isMix: Boolean = true,
+)
+
+// ─── Lecteurs du réseau (AirPlay, UPnP/DLNA, Sonos), pilotés par le serveur ───
+
+/** Un appareil du réseau que le serveur sait faire jouer ; [kind] : « airplay » ou « upnp ». */
+@Serializable
+data class NetworkDevice(
+    val id: String,
+    val name: String,
+    val manufacturer: String = "",
+    val model: String = "",
+    @SerialName("icon_url") val iconUrl: String? = null,
+    val ip: String = "",
+    val kind: String = "upnp",
+) {
+    val isAirplay: Boolean get() = kind == "airplay"
+}
+
+/** Ce que joue l'appareil choisi : sa file (chemins), la position, le volume (0 à 100). */
+@Serializable
+data class NetworkPlayerStatus(
+    val device: NetworkDevice? = null,
+    val volume: Int? = null,
+    val radio: String? = null,
+    val queue: List<String> = emptyList(),
+    val index: Int = 0,
+    val playing: Boolean = false,
+    val paused: Boolean = false,
+    val position: Double = 0.0,
+    val duration: Double = 0.0,
+)
+
+@Serializable
+data class NetworkStatus(val player: NetworkPlayerStatus = NetworkPlayerStatus())
+
+/** Les familles d'appareils activées sur le serveur (réglage d'administrateur). */
+@Serializable
+data class NetworkSettings(
+    @EncodeDefault val upnp: Boolean = false,
+    @EncodeDefault val airplay: Boolean = false,
+    @EncodeDefault val amp: Boolean = false,
+)
+
+/** `id` absent : retour à la sortie du serveur, aucun appareil. */
+@Serializable
+data class NetworkDeviceRequest(val id: String? = null)
+
+@Serializable
+data class NetworkPlayRequest(@SerialName("track_ids") val trackIds: List<String>, val start: Int)
+
+@Serializable
+data class NetworkEnqueueRequest(@SerialName("track_ids") val trackIds: List<String>, val next: Boolean)
+
+@Serializable
+data class NetworkSeekRequest(val seconds: Double)
+
+@Serializable
+data class NetworkVolumeRequest(val volume: Int)

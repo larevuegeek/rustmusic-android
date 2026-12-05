@@ -15,14 +15,13 @@ import kotlinx.serialization.Serializable
 @Serializable data class ArtistRoute(val libraryId: Long, val artistId: String)
 @Serializable data class PlaylistRoute(val id: Long)
 @Serializable data object LikedRoute
-@Serializable data class MixRoute(val kind: String, val title: String, val subtitle: String, val genre: String? = null, val hue: Float = 150f, val decade: Int? = null)
+/** Créer (sans [id]) ou modifier un de vos mix. */
+@Serializable data class MixEditorRoute(val id: Long? = null)
+@Serializable data class MixRoute(val kind: String, val title: String, val subtitle: String, val genre: String? = null, val hue: Float = 150f, val decade: Int? = null, val playlist: Long? = null)
 @Serializable data class GenreRoute(val name: String)
 
 @Serializable data object AlbumsRoute
-@Serializable data object ArtistsRoute
-@Serializable data object SongsRoute
 @Serializable data object PlaylistsRoute
-@Serializable data object GenresRoute
 /** Une section de la bibliothèque prise comme onglet du bas (Albums, Artistes…). */
 @Serializable data class SectionRoute(val section: String)
 /** Réglages : choix et ordre des onglets du bas. */
@@ -32,7 +31,6 @@ import kotlinx.serialization.Serializable
 interface Navigator {
     fun open(route: Any)
     fun back()
-    fun openPlayer()
     fun trackMenu(track: Track, onRemoved: (() -> Unit)? = null)
     fun toast(message: String)
 }

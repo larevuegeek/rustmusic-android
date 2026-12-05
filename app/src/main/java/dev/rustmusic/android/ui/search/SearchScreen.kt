@@ -2,15 +2,11 @@ package dev.rustmusic.android.ui.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.material.icons.rounded.PlayArrow
-import dev.rustmusic.android.ui.components.FilterPill
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,17 +14,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Cancel
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Icon
@@ -48,39 +42,36 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.SearchResult
+import dev.rustmusic.android.data.Track
+import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
 import dev.rustmusic.android.ui.AlbumRoute
 import dev.rustmusic.android.ui.ArtistRoute
 import dev.rustmusic.android.ui.GenreRoute
 import dev.rustmusic.android.ui.LocalNavigator
+import dev.rustmusic.android.ui.components.ArtistPortrait
 import dev.rustmusic.android.ui.components.Artwork
+import dev.rustmusic.android.ui.components.BlurredCard
+import dev.rustmusic.android.ui.components.BlurredCardButton
+import dev.rustmusic.android.ui.components.BlurredCardHead
 import dev.rustmusic.android.ui.components.CenteredProgress
 import dev.rustmusic.android.ui.components.EmptyState
+import dev.rustmusic.android.ui.components.Overline
 import dev.rustmusic.android.ui.components.RootScaffold
 import dev.rustmusic.android.ui.components.SectionHeader
-import dev.rustmusic.android.ui.components.loadItems
-import dev.rustmusic.android.ui.components.rememberLoad
-import dev.rustmusic.android.ui.library.genreGrid
-import dev.rustmusic.android.ui.theme.Rm
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
-import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.ui.components.TextTabs
 import dev.rustmusic.android.ui.components.TrackRow
 import dev.rustmusic.android.ui.components.coverShadow
-import dev.rustmusic.android.ui.theme.TextFamily
+import dev.rustmusic.android.ui.components.genreGrid
+import dev.rustmusic.android.ui.components.loadItems
+import dev.rustmusic.android.ui.components.rememberLoad
+import dev.rustmusic.android.ui.theme.Rm
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -105,18 +96,25 @@ fun SearchScreen() {
 
     LaunchedEffect(query) {
         val q = query.trim()
-        if (q.length < 2) { results = null; error = null; return@LaunchedEffect }
+        if (q.length < 2) { results = null; error = null; searching = false; return@LaunchedEffect }
         delay(280)
-        searching = true
-        runCatching { app.repository.search(q) }
-            .onSuccess { r ->
-                val kept = withArtistArt(r.filter { it.type in setOf("track", "album", "artist") })
-                val paths = kept.filter { it.type == "track" }.mapNotNull { it.path }
-                trackOf = runCatching { app.repository.tracksByPaths(paths).associateBy { it.path } }.getOrDefault(emptyMap())
-                results = kept; error = null
-            }
-            .onFailure { error = it.readable() }
-        searching = false
+        searching = true; error = null
+        // Une frappe annule la recherche en cours (LaunchedEffect relancé) : `catching` laisse passer
+        // l'annulation, qui n'est donc jamais montrée comme une erreur ni suivie d'une écriture
+        try {
+            catching { app.repository.search(q) }
+                .onSuccess { r ->
+                    val kept = withArtistArt(r.filter { it.type in setOf("track", "album", "artist") })
+                    val paths = kept.filter { it.type == "track" }.mapNotNull { it.path }
+                    val tracks = catching { app.repository.tracksByPaths(paths).associateBy { it.path } }.getOrDefault(emptyMap())
+                    // Par sûreté : une réponse d'une ancienne saisie n'écrase jamais la nouvelle
+                    if (query.trim() != q) return@LaunchedEffect
+                    trackOf = tracks; results = kept; error = null
+                }
+                .onFailure { if (query.trim() == q) error = it.readable() }
+        } finally {
+            if (query.trim() == q) searching = false
+        }
     }
 
     fun openResult(r: SearchResult) {
@@ -126,7 +124,7 @@ fun SearchScreen() {
             "album" -> if (lib != null) nav.open(AlbumRoute(lib, r.id))
             "artist" -> if (lib != null) nav.open(ArtistRoute(lib, r.id))
             "track" -> trackOf[r.path]?.let { app.player.play(listOf(it)) } ?: scope.launch {
-                runCatching {
+                catching {
                     if (lib != null) app.repository.track(lib, r.id)
                     else app.repository.tracksByPaths(listOfNotNull(r.path)).first()
                 }.onSuccess { app.player.play(listOf(it)) }.onFailure { nav.toast(it.readable()) }
@@ -138,8 +136,8 @@ fun SearchScreen() {
         val lib = r.libraryId
         if (r.type == "track" || lib == null) { openResult(r); return }
         scope.launch {
-            runCatching {
-                if (r.type == "album") app.repository.album(lib, r.id).second else app.repository.artist(lib, r.id).topTracks
+            catching {
+                if (r.type == "album") app.repository.album(lib, r.id).second else app.repository.artistPage(lib, r.id).topTracks
             }.onSuccess { if (it.isNotEmpty()) app.player.play(it) }.onFailure { nav.toast(it.readable()) }
         }
     }
@@ -154,17 +152,19 @@ fun SearchScreen() {
         },
     ) {
         val current = results
+        // Lue une fois : l'élément peut se recomposer après que l'erreur est repartie
+        val failed = error
         when {
             query.trim().length < 2 -> {
-                item { SectionHeader("Parcourir par genre") }
+                item(key = "genres-h", contentType = "section") { SectionHeader("Parcourir par genre") }
                 loadItems(genres) { list -> genreGrid(list) { nav.open(GenreRoute(it.name)) } }
             }
-            error != null -> item { EmptyState("Recherche impossible", error!!, Icons.Rounded.SearchOff) }
-            current == null || (searching && current.isEmpty()) -> item { CenteredProgress() }
+            failed != null -> item(key = "failed") { EmptyState("Recherche impossible", failed, Icons.Rounded.SearchOff) }
+            current == null || (searching && current.isEmpty()) -> item(key = "searching") { CenteredProgress() }
             else -> {
                 val shown = current.filter { filter.type == null || it.type == filter.type }
                 if (shown.isEmpty()) {
-                    item { EmptyState("Aucun résultat", "Rien ne correspond à « ${query.trim()} ».", Icons.Rounded.SearchOff) }
+                    item(key = "none") { EmptyState("Aucun résultat", "Rien ne correspond à « ${query.trim()} ».", Icons.Rounded.SearchOff) }
                 } else if (filter == Filter.All) {
                     val q = query.trim()
                     val rank = mapOf("artist" to 0, "album" to 1, "track" to 2)
@@ -173,16 +173,16 @@ fun SearchScreen() {
                         ?: shown.filter { r -> r.title.split(' ').any { it.startsWith(q, ignoreCase = true) } }
                             .minByOrNull { rank[it.type] ?: 3 }
                         ?: shown.first()
-                    item { TopResult(top, onOpen = { openResult(top) }, onPlay = { playResult(top) }) }
+                    item(key = "top", contentType = "top") { TopResult(top, onOpen = { openResult(top) }, onPlay = { playResult(top) }) }
                     listOf("artist" to "Artistes", "album" to "Albums", "track" to "Morceaux").forEach { (type, label) ->
                         val group = shown.filter { it.type == type && it != top }
                         if (group.isNotEmpty()) {
-                            item { SectionHeader(label) }
+                            item(key = "h-$type", contentType = "section") { SectionHeader(label) }
                             resultItems(group, trackOf, ::openResult)
                         }
                     }
                 } else {
-                    item { Spacer(Modifier.height(6.dp)) }
+                    item(key = "gap") { Spacer(Modifier.height(6.dp)) }
                     resultItems(shown, trackOf, ::openResult)
                 }
             }
@@ -235,7 +235,12 @@ private fun kindOf(r: SearchResult) = when (r.type) { "artist" -> "Artiste"; "al
  */
 private fun LazyListScope.resultItems(list: List<SearchResult>, trackOf: Map<String, Track>, onOpen: (SearchResult) -> Unit) {
     val playable = list.mapNotNull { r -> trackOf[r.path] }
-    items(list.size, key = { "${list[it].type}-${list[it].id}" }) { i ->
+    items(
+        list.size,
+        key = { "${list[it].type}-${list[it].id}" },
+        // Lignes de morceau et lignes simples ne se recyclent pas les unes dans les autres
+        contentType = { if (list[it].type == "track" && trackOf[list[it].path] != null) "track" else "result" },
+    ) { i ->
         val r = list[i]
         val track = trackOf[r.path]
         if (r.type == "track" && track != null) {
@@ -251,59 +256,19 @@ private fun LazyListScope.resultItems(list: List<SearchResult>, trackOf: Map<Str
  */
 @Composable
 private fun TopResult(r: SearchResult, onOpen: () -> Unit, onPlay: () -> Unit) {
-    val c = Rm.colors
-    val shape = RoundedCornerShape(28.dp)
-    val artist = r.type == "artist"
-    Box(
-        Modifier
-            .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp)
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Color(0xFF121614))
-            .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.12f))), shape)
-            .clickable(onClick = onOpen),
-    ) {
-        Artwork(
-            r.thumbnailPath, r.title,
-            Modifier.matchParentSize().graphicsLayer { scaleX = 1.5f; scaleY = 1.5f }.blur(36.dp),
-            RoundedCornerShape(0.dp),
-        )
-        Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0x330A0C0B), Color(0x7A0A0C0B), Color(0xC70A0C0B)))))
+    BlurredCard(r.thumbnailPath, r.title, onOpen, Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp)) {
         Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val artShape = if (artist) CircleShape else RoundedCornerShape(14.dp)
-                Artwork(
-                    r.thumbnailPath, r.title,
-                    Modifier.size(92.dp).coverShadow(artShape, 16.dp)
-                        .then(if (artist) Modifier.border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.03f))), CircleShape) else Modifier),
-                    artShape, icon = if (artist) Icons.Rounded.Person else Icons.Rounded.Album,
-                )
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "MEILLEUR RÉSULTAT · ${kindOf(r).uppercase()}", color = c.accentText, maxLines = 1,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.14.em),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        r.title, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        style = TextStyle(fontFamily = TextFamily, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, lineHeight = 25.sp, letterSpacing = (-0.03).em),
-                    )
-                    r.subtitle?.takeIf { it.isNotBlank() }?.let {
-                        Spacer(Modifier.height(4.dp))
-                        Text(it, color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
+            BlurredCardHead(
+                art = { m ->
+                    if (r.type == "artist") ArtistPortrait(r.thumbnailPath, r.title, m, rimTop = 0.26f, shadow = 16.dp)
+                    else Artwork(r.thumbnailPath, r.title, m.coverShadow(RoundedCornerShape(14.dp), 16.dp), RoundedCornerShape(14.dp), icon = Icons.Rounded.Album)
+                },
+                kicker = { Overline("MEILLEUR RÉSULTAT · ${kindOf(r).uppercase()}", maxLines = 1) },
+                title = r.title,
+                subtitle = r.subtitle?.takeIf { it.isNotBlank() },
+            )
             Spacer(Modifier.height(16.dp))
-            Row(
-                Modifier.height(44.dp).clip(CircleShape).background(c.accent).clickable(onClickLabel = "Écouter", onClick = onPlay).padding(start = 14.dp, end = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Rounded.PlayArrow, null, tint = c.onAccent, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Écouter", color = c.onAccent, style = MaterialTheme.typography.labelLarge)
-            }
+            BlurredCardButton("Écouter", "Écouter", onPlay)
         }
     }
 }
@@ -312,16 +277,12 @@ private fun TopResult(r: SearchResult, onOpen: () -> Unit, onPlay: () -> Unit) {
 @Composable
 private fun ResultRow(r: SearchResult, onClick: () -> Unit) {
     val artist = r.type == "artist"
-    val shape = if (artist) CircleShape else RoundedCornerShape(8.dp)
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(
-            r.thumbnailPath, r.title,
-            Modifier.size(52.dp).then(if (artist) Modifier.border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.03f))), CircleShape) else Modifier),
-            shape, icon = if (artist) Icons.Rounded.Person else Icons.Rounded.Album,
-        )
+        if (artist) ArtistPortrait(r.thumbnailPath, r.title, Modifier.size(52.dp))
+        else Artwork(r.thumbnailPath, r.title, Modifier.size(52.dp), RoundedCornerShape(8.dp), icon = Icons.Rounded.Album)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(r.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)

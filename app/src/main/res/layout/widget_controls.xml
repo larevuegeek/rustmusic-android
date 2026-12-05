@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Précédent · lecture · suivant, partagés par les deux tailles -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView
+        android:id="@+id/widget_prev"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:padding="7dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Précédent"
+        android:src="@drawable/ic_w_prev" />
+    <FrameLayout
+        android:id="@+id/widget_play"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginEnd="4dp"
+        android:contentDescription="Lecture">
+        <ImageView
+            android:id="@+id/widget_play_bg"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_circle"
+            android:tint="#FF22C55E" />
+        <ImageView
+            android:id="@+id/widget_play_icon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="11dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_w_play" />
+    </FrameLayout>
+    <ImageView
+        android:id="@+id/widget_next"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:padding="7dp"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Suivant"
+        android:src="@drawable/ic_w_next" />
+</merge>

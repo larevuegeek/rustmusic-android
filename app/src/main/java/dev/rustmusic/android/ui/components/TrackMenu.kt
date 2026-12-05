@@ -22,14 +22,8 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.SubdirectoryArrowRight
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +33,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Playlist
 import dev.rustmusic.android.data.Track
+import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
 import dev.rustmusic.android.ui.AlbumRoute
 import dev.rustmusic.android.ui.ArtistRoute
@@ -60,22 +54,11 @@ fun TrackMenuSheet(track: Track, onRemove: (() -> Unit)? = null, onDismiss: () -
     val context = LocalContext.current
     val app = context.app
     val nav = LocalNavigator.current
-    val scope = rememberCoroutineScope()
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val liked by app.repository.liked.collectAsStateWithLifecycle()
     val isLiked = track.path in liked
     var pickPlaylist by remember { mutableStateOf(false) }
 
-    fun close(then: () -> Unit = {}) {
-        scope.launch { sheet.hide() }.invokeOnCompletion { onDismiss(); then() }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheet,
-        containerColor = Rm.colors.bar,
-        dragHandle = null,
-    ) {
+    RmBottomSheet(onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 12.dp)) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Artwork(track.thumbnailPath, track.album ?: track.title, Modifier.size(56.dp), RoundedCornerShape(6.dp))
@@ -104,8 +87,9 @@ fun TrackMenuSheet(track: Track, onRemove: (() -> Unit)? = null, onDismiss: () -
                 Spacer(Modifier.height(12.dp))
                 Grouped {
                     MenuRow(if (isLiked) "Retirer des favoris" else "J'aime", if (isLiked) Glyphs.Liked else Glyphs.Like) {
-                        scope.launch {
-                            runCatching { app.repository.setLiked(track, !isLiked) }
+                        // Hors de la feuille : elle se ferme aussitôt, et son annulation défairait le j'aime
+                        app.scope.launch {
+                            catching { app.repository.setLiked(track, !isLiked) }
                                 .onFailure { nav.toast(it.readable()) }
                         }
                         close()
@@ -140,6 +124,7 @@ fun TrackMenuSheet(track: Track, onRemove: (() -> Unit)? = null, onDismiss: () -
     }
 }
 
+/** Choix de la playlist où ajouter [tracks] (ou création d'une nouvelle) ; [onDone] reçoit le message à afficher. */
 @Composable
 fun PlaylistPicker(tracks: List<Track>, onDone: (String?) -> Unit) {
     val app = LocalContext.current.app
@@ -155,7 +140,7 @@ fun PlaylistPicker(tracks: List<Track>, onDone: (String?) -> Unit) {
     }
 
     fun add(p: Playlist) = scope.launch {
-        runCatching { tracks.forEach { app.repository.addToPlaylist(p.id, it) } }
+        runCatching { app.repository.addToPlaylist(p.id, tracks) }
             .onSuccess { onDone("Ajouté à « ${p.name} »") }
             .onFailure { onDone(it.readable()) }
     }
@@ -194,43 +179,21 @@ fun PlaylistPicker(tracks: List<Track>, onDone: (String?) -> Unit) {
                     val id = app.repository.createPlaylist(name)
                         ?: app.repository.playlists().lastOrNull { it.name == name }?.id
                         ?: error("Playlist introuvable")
-                    tracks.forEach { app.repository.addToPlaylist(id, it) }
+                    app.repository.addToPlaylist(id, tracks)
                 }.onSuccess { onDone("Ajouté à « $name »") }.onFailure { onDone(it.readable()) }
             }
         }
     }
 }
 
+/** Nouvelle playlist : son nom (deux caractères au moins), puis « Créer ». Partagée par les écrans qui en créent. */
 @Composable
 fun NewPlaylistDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Rm.colors.surface,
-        title = { Text("Nouvelle playlist") },
-        text = {
-            OutlinedTextField(
-                value = name, onValueChange = { name = it }, singleLine = true,
-                placeholder = { Text("Titre") }, shape = RoundedCornerShape(10.dp),
-            )
-        },
-        confirmButton = {
-            TextButton(enabled = name.trim().length >= 2, onClick = { onCreate(name.trim()) }) {
-                Text("Créer", color = Rm.colors.accent)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler", color = Rm.colors.secondary) } },
-    )
-}
-
-@Composable
-fun MenuRow(text: String, icon: ImageVector, tint: androidx.compose.ui.graphics.Color? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    RmDialog(
+        "Nouvelle playlist", onDismiss = onDismiss, confirm = "Créer",
+        confirmEnabled = name.trim().length >= 2, onConfirm = { onCreate(name.trim()) },
     ) {
-        Icon(icon, null, tint = tint ?: Rm.colors.accent, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(14.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = tint ?: Rm.colors.label)
+        Field(name, { name = it }, "Titre")
     }
 }

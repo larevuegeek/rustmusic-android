@@ -34,7 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -100,7 +100,11 @@ fun TextTabs(labels: List<String>, selected: Int, modifier: Modifier = Modifier.
                     label, color = tint, fontFamily = TextFamily, fontSize = 15.sp, maxLines = 1,
                     fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
                     modifier = Modifier
-                        .onGloballyPositioned { bounds[i] = it.positionInParent().x to it.size.width.toFloat() }
+                        // Au placement (pas à chaque défilement), et seulement quand la place change
+                        .onPlaced {
+                            val b = it.positionInParent().x to it.size.width.toFloat()
+                            if (bounds[i] != b) bounds[i] = b
+                        }
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(i) }
                         .padding(horizontal = 4.dp, vertical = 8.dp),

@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -56,17 +55,23 @@ import dev.rustmusic.android.app
 import dev.rustmusic.android.data.DeviceSession
 import dev.rustmusic.android.data.LibraryStats
 import dev.rustmusic.android.data.ScrobbleAccount
+import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
 import dev.rustmusic.android.ui.LocalNavigator
+import dev.rustmusic.android.ui.components.Field
+import dev.rustmusic.android.ui.components.FlatTag
 import dev.rustmusic.android.ui.components.Grouped
 import dev.rustmusic.android.ui.components.Load
 import dev.rustmusic.android.ui.components.RmDialog
 import dev.rustmusic.android.ui.components.RmSwitch
 import dev.rustmusic.android.ui.components.Separator
+import dev.rustmusic.android.ui.components.SizeStyle
+import dev.rustmusic.android.ui.components.TextAction
+import dev.rustmusic.android.ui.components.formatBytes
+import dev.rustmusic.android.ui.components.formatCount
+import dev.rustmusic.android.ui.components.formatLongDuration
 import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.rememberLoad
-import dev.rustmusic.android.ui.onboarding.Field
-import dev.rustmusic.android.ui.theme.MonoStyle
 import dev.rustmusic.android.ui.theme.Rm
 import dev.rustmusic.android.ui.theme.TextFamily
 import kotlinx.coroutines.delay
@@ -85,7 +90,7 @@ private fun parseServerTime(s: String?): Instant? = s?.let {
 }
 
 /** « à l'instant », « il y a 12 min », « il y a 3 h », « il y a 4 j ». */
-internal fun relativeTime(s: String?): String? {
+private fun relativeTime(s: String?): String? {
     val t = parseServerTime(s) ?: return null
     val d = Duration.between(t, Instant.now())
     return when {
@@ -97,57 +102,20 @@ internal fun relativeTime(s: String?): String? {
     }
 }
 
-private fun bytes(n: Long): String = when {
-    n >= 1L shl 40 -> "%.1f To".format(n / (1L shl 40).toDouble())
-    n >= 1L shl 30 -> "%.0f Go".format(n / (1L shl 30).toDouble())
-    else -> "%.0f Mo".format(n / (1L shl 20).toDouble())
-}
-
-private fun longDuration(seconds: Double): String {
-    val h = (seconds / 3600).toLong()
-    return if (h >= 48) "${h / 24} j ${h % 24} h" else "$h h ${((seconds / 60).toLong() % 60)} min"
-}
-
-/** Une ligne de réglage : icône d'accent, titre, sous-titre, et ce qu'on met à droite. */
-@Composable
-private fun SettingRow(
-    title: String, subtitle: String?, icon: ImageVector? = null, leading: (@Composable () -> Unit)? = null,
-    onClick: (() -> Unit)? = null, trailing: @Composable () -> Unit = {},
-) {
-    Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        when {
-            leading != null -> leading()
-            icon != null -> Icon(icon, null, tint = Rm.colors.accentText, modifier = Modifier.size(22.dp))
-        }
-        if (leading != null || icon != null) Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (!subtitle.isNullOrBlank()) Text(subtitle, color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        trailing()
-    }
-}
-
-/** Action en texte à droite d'une ligne : accent, ou neutre pour défaire. */
-@Composable
-private fun RowAction(text: String, color: Color = Rm.colors.accentText, onClick: () -> Unit) {
-    Text(
-        text, color = color, style = MaterialTheme.typography.labelLarge,
-        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
-    )
-}
-
 // ─── Ma bibliothèque ───
 
 /** Les chiffres de la bibliothèque active, la place des formats et le dernier scan. */
 @Composable
 internal fun LibraryStatsCard() {
-    val app = app()
+    val app = LocalContext.current.app
     val loaded = rememberLoad("settings-stats") { app.repository.libraryStats() }
+    (loaded.state as? Load.Failed)?.let { failed ->
+        // Sans quoi la rubrique resterait vide, sans moyen de relancer
+        Grouped {
+            SettingRow("Statistiques indisponibles", failed.message) { TextAction("Réessayer") { loaded.reload() } }
+        }
+        return
+    }
     val (stats, scan) = (loaded.state as? Load.Ok)?.value ?: return
     Grouped {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -165,8 +133,8 @@ internal fun LibraryStatsCard() {
             Spacer(Modifier.height(14.dp))
             Text(
                 listOfNotNull(
-                    longDuration(stats.totalDurationSec) + " d'écoute",
-                    bytes(stats.totalSizeBytes),
+                    formatLongDuration(stats.totalDurationSec, days = true) + " d'écoute",
+                    formatBytes(stats.totalSizeBytes, SizeStyle.Library),
                     relativeTime(scan)?.let { "scan $it" },
                 ).joinToString(" · "),
                 color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall,
@@ -176,13 +144,10 @@ internal fun LibraryStatsCard() {
 }
 
 @Composable
-private fun app() = LocalContext.current.app
-
-@Composable
 private fun StatCell(value: Long, label: String, modifier: Modifier) {
     Column(modifier) {
         Text(
-            plural(value, "", "").trim(), color = Rm.colors.label,
+            formatCount(value), color = Rm.colors.label,
             style = TextStyle(fontFamily = TextFamily, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, letterSpacing = (-0.03).em),
         )
         Text(label, color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall)
@@ -190,10 +155,10 @@ private fun StatCell(value: Long, label: String, modifier: Modifier) {
 }
 
 /** Couleur d'un format : or pour le DSD, vert pour le sans perte, gris pour le compressé. */
-private fun formatColor(name: String, gold: Color, lossless: Color): Color = when (name.uppercase()) {
+private fun formatColor(name: String, gold: Color, lossless: Color, lossy: Color): Color = when (name.uppercase()) {
     "DSF", "DFF", "DSD", "ISO" -> gold
     "FLAC", "ALAC", "WAV", "AIFF", "APE", "WV" -> lossless
-    else -> Color.White.copy(alpha = 0.35f)
+    else -> lossy
 }
 
 /** La part de chaque format, en une barre, et les principaux en légende. */
@@ -203,11 +168,13 @@ private fun FormatsBar(stats: LibraryStats) {
     val total = stats.formats.sumOf { it.count }.takeIf { it > 0 } ?: return
     // Les formats proches gardent leur famille de couleur, mais restent distincts par l'opacité
     val shown = stats.formats.sortedByDescending { it.count }
+    // Le compressé : voile de l'encre du thème (un voile blanc disparaîtrait en clair)
+    val lossy = (if (c.isDark) Color.White else c.label).copy(alpha = 0.35f)
     Row(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         shown.forEachIndexed { i, f ->
             val share = f.count.toFloat() / total
             if (share >= 0.004f) {
-                val base = formatColor(f.name, c.gold, c.lossless)
+                val base = formatColor(f.name, c.gold, c.lossless, lossy)
                 Box(Modifier.weight(share).fillMaxHeight().background(base.copy(alpha = base.alpha * (1f - 0.12f * (i % 3)))))
             }
         }
@@ -216,7 +183,7 @@ private fun FormatsBar(stats: LibraryStats) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         shown.take(4).forEach { f ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(formatColor(f.name, c.gold, c.lossless)))
+                Box(Modifier.size(7.dp).clip(CircleShape).background(formatColor(f.name, c.gold, c.lossless, lossy)))
                 Spacer(Modifier.width(5.dp))
                 Text(
                     "${f.name} ${(f.count * 100 / total).coerceAtLeast(1)} %", color = c.soft,
@@ -245,18 +212,30 @@ internal fun ScrobbleCard() {
     var lastfmWaiting by remember { mutableStateOf(false) }
     var unlink by remember { mutableStateOf<String?>(null) }
 
-    Grouped {
+    // Échec du chargement : le dire et proposer de relancer, plutôt que « Non relié » et « Relier »
+    val failed = loaded.state as? Load.Failed
+    if (failed != null) Grouped {
+        SettingRow("Suivi d'écoute indisponible", failed.message, icon = Icons.Rounded.History) {
+            TextAction("Réessayer") { loaded.reload() }
+        }
+    } else Grouped {
+        // Pendant le chargement, rien n'est encore dit de la liaison ni proposé
+        val known = state != null
         val lb = state?.listenbrainz
         ServiceRow(
             "ListenBrainz", "LB", Color(0xFFEB743B), lb,
-            notLinked = "Non relié · jeton de votre compte ListenBrainz",
-            onLink = { tokenDialog = true }, onUnlink = { unlink = "ListenBrainz" },
+            notLinked = if (known) "Non relié · jeton de votre compte ListenBrainz" else "…",
+            onLink = if (known) ({ tokenDialog = true }) else null, onUnlink = { unlink = "ListenBrainz" },
         ) { on -> scope.launch { runCatching { app.repository.listenbrainzNowPlaying(on) }.onFailure { nav.toast(it.readable()) }; loaded.reload() } }
         Separator(start = 64.dp)
         val fm = state?.lastfm
         ServiceRow(
             "Last.fm", "fm", Color(0xFFD51007), fm,
-            notLinked = if (state?.lastfmBuiltinKey == true) "Non relié · autorisation sur le site de Last.fm" else "Clé d'API Last.fm à poser depuis l'interface web",
+            notLinked = when {
+                !known -> "…"
+                state?.lastfmBuiltinKey == true -> "Non relié · autorisation sur le site de Last.fm"
+                else -> "Clé d'API Last.fm à poser depuis l'interface web"
+            },
             onLink = if (state?.lastfmBuiltinKey == true) ({
                 scope.launch {
                     runCatching { app.repository.lastfmBegin() }
@@ -270,11 +249,7 @@ internal fun ScrobbleCard() {
             onUnlink = { unlink = "Last.fm" },
         ) { on -> scope.launch { runCatching { app.repository.lastfmNowPlaying(on) }.onFailure { nav.toast(it.readable()) }; loaded.reload() } }
     }
-    Text(
-        "Une écoute compte à la moitié du morceau ou après 4 minutes ; le serveur l'envoie aux services reliés.",
-        color = Rm.colors.tertiary, style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
-    )
+    SettingsNote("Une écoute compte à la moitié du morceau ou après 4 minutes ; le serveur l'envoie aux services reliés.")
 
     if (tokenDialog) {
         var token by remember { mutableStateOf("") }
@@ -307,14 +282,16 @@ internal fun ScrobbleCard() {
         LaunchedEffect(Unit) {
             repeat(90) {
                 delay(2000)
-                val name = runCatching { app.repository.lastfmFinish() }.getOrNull()
+                val name = catching { app.repository.lastfmFinish() }.getOrNull()
                 if (name != null) { lastfmWaiting = false; loaded.reload(); nav.toast("Last.fm relié : $name"); return@LaunchedEffect }
             }
+            // Délai dépassé : abandonner aussi la demande côté serveur (avant de fermer, qui annule cet effet)
+            catching { app.repository.lastfmCancel() }
             lastfmWaiting = false
         }
         RmDialog(
             "Autoriser sur Last.fm",
-            onDismiss = { lastfmWaiting = false; scope.launch { app.repository.lastfmCancel() } },
+            onDismiss = { lastfmWaiting = false; scope.launch { catching { app.repository.lastfmCancel() } } },
         ) {
             Text(
                 "Autorisez RustMusic sur la page Last.fm qui vient de s'ouvrir, puis revenez ici : la liaison se fait toute seule.",
@@ -351,13 +328,13 @@ private fun ServiceRow(
         }
     }
     if (account == null) {
-        SettingRow(name, notLinked, leading = leading, onClick = onLink) { if (onLink != null) RowAction("Relier", onClick = onLink) }
+        SettingRow(name, notLinked, leading = leading, onClick = onLink) { if (onLink != null) TextAction("Relier", onClick = onLink) }
     } else {
         SettingRow(
             name,
             listOfNotNull("Relié · ${account.userName}", account.pending.takeIf { it > 0 }?.let { "$it en attente" }).joinToString(" · "),
             leading = leading,
-        ) { RowAction("Délier", Rm.colors.secondary, onUnlink) }
+        ) { TextAction("Délier", color = Rm.colors.secondary, onClick = onUnlink) }
         Row(Modifier.fillMaxWidth().padding(start = 64.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Annoncer le morceau en cours", color = Rm.colors.soft, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             RmSwitch(account.nowPlaying, onNowPlaying)
@@ -394,7 +371,7 @@ internal fun SecurityCard() {
         }
         Separator(start = 52.dp)
         SettingRow("Mot de passe", "Celui de votre compte RustMusic", icon = Icons.Rounded.Lock, onClick = { password = true }) {
-            RowAction("Modifier") { password = true }
+            TextAction("Modifier") { password = true }
         }
         Separator(start = 52.dp)
         val tf = (twoFactor.state as? Load.Ok)?.value
@@ -407,13 +384,10 @@ internal fun SecurityCard() {
             },
             icon = Icons.Rounded.Shield,
         ) {
-            if (tf != null) Text(
-                if (tf.enabled) "ACTIVÉE" else "DÉSACTIVÉE", maxLines = 1,
-                style = MonoStyle.copy(fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.04.em),
-                color = if (tf.enabled) Rm.colors.lossless else Rm.colors.secondary,
-                modifier = Modifier.clip(RoundedCornerShape(5.dp))
-                    .background(if (tf.enabled) Rm.colors.losslessBg else Rm.colors.label.copy(alpha = 0.07f))
-                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            if (tf != null) FlatTag(
+                if (tf.enabled) "ACTIVÉE" else "DÉSACTIVÉE",
+                if (tf.enabled) Rm.colors.lossless else Rm.colors.secondary,
+                if (tf.enabled) Rm.colors.losslessBg else Rm.colors.label.copy(alpha = 0.07f),
             )
         }
     }
@@ -464,7 +438,7 @@ private fun DeviceRow(s: DeviceSession, onRevoke: () -> Unit) {
                 color = if (s.current) c.accentText else c.secondary, style = MaterialTheme.typography.bodySmall,
             )
         }
-        if (!s.current) RowAction("Retirer", c.danger, onRevoke)
+        if (!s.current) TextAction("Retirer", color = c.danger, onClick = onRevoke)
     }
 }
 

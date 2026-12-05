@@ -8,11 +8,18 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dev.rustmusic.android.playback.Normalization
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private val Context.dataStore by preferencesDataStore(name = "rustmusic")
 
@@ -41,6 +48,12 @@ data class Session(
     val hiddenShortcuts: Set<String> = emptySet(),
     /** Onglets du bas, dans l'ordre (noms de `Tab`) ; vide : ceux par défaut. */
     val bottomTabs: List<String> = emptyList(),
+    /** Taille maximale du cache d'écoute, en Mo. */
+    val audioCacheMb: Int = 2048,
+    /** Dernière durée personnalisée de la minuterie, en minutes. */
+    val sleepCustomMin: Int = 20,
+    /** Normalisation du volume (ReplayGain). */
+    val normalization: Normalization = Normalization.Track,
 ) {
     val isSignedIn: Boolean get() = serverUrl != null && refreshToken != null
 }
@@ -65,10 +78,19 @@ class SessionStore(private val context: Context) {
         val theme = intPreferencesKey("theme_mode")
         val hidden = stringSetPreferencesKey("hidden_shortcuts")
         val tabs = stringPreferencesKey("bottom_tabs")
+        val audioCache = intPreferencesKey("audio_cache_mb")
+        val sleepCustom = intPreferencesKey("sleep_custom_min")
+        val normalization = stringPreferencesKey("normalization")
     }
 
-    private val _state = MutableStateFlow(runBlocking { read(context.dataStore.data.first()) })
-    val state: StateFlow<Session> = _state.asStateFlow()
+    /**
+     * La lecture du disque part dès la création, hors du thread principal (le lancement de l'app
+     * n'attend plus) ; le premier accès à la session l'attend si elle n'est pas finie, pour ne
+     * jamais montrer une session vide à qui est connecté.
+     */
+    private val loading = CoroutineScope(Dispatchers.IO).async { read(context.dataStore.data.first()) }
+    private val _state by lazy { MutableStateFlow(runBlocking { loading.await() }) }
+    val state: StateFlow<Session> by lazy { _state.asStateFlow() }
     val current: Session get() = _state.value
 
     private fun read(p: Preferences) = Session(
@@ -85,11 +107,20 @@ class SessionStore(private val context: Context) {
         themeMode = p[Keys.theme] ?: 0,
         hiddenShortcuts = p[Keys.hidden].orEmpty(),
         bottomTabs = p[Keys.tabs]?.split(',')?.filter { it.isNotBlank() }.orEmpty(),
+        audioCacheMb = p[Keys.audioCache] ?: 2048,
+        sleepCustomMin = p[Keys.sleepCustom] ?: 20,
+        normalization = Normalization.entries.firstOrNull { it.name == p[Keys.normalization] } ?: Normalization.Track,
     )
 
-    suspend fun update(transform: (Session) -> Session) {
-        val next = transform(_state.value)
-        _state.value = next
+    /** Une écriture à la fois : OkHttp (jetons renouvelés) et l'interface écrivent en même temps. */
+    private val writes = Mutex()
+
+    /**
+     * Lecture, transformation et écriture d'un seul tenant : deux mises à jour simultanées ne
+     * peuvent plus remettre un refresh token déjà remplacé, ni s'écrire sur disque dans le désordre.
+     */
+    suspend fun update(transform: (Session) -> Session): Unit = writes.withLock {
+        val next = _state.updateAndGet(transform)
         context.dataStore.edit { p ->
             fun <T> put(key: Preferences.Key<T>, value: T?) {
                 if (value == null) p.remove(key) else p[key] = value
@@ -107,6 +138,9 @@ class SessionStore(private val context: Context) {
             p[Keys.theme] = next.themeMode
             p[Keys.hidden] = next.hiddenShortcuts
             put(Keys.tabs, next.bottomTabs.takeIf { it.isNotEmpty() }?.joinToString(","))
+            p[Keys.audioCache] = next.audioCacheMb
+            p[Keys.sleepCustom] = next.sleepCustomMin
+            p[Keys.normalization] = next.normalization.name
         }
     }
 

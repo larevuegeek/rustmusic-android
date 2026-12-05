@@ -3,11 +3,12 @@ package dev.rustmusic.android.ui.library
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,34 +16,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.ViewHeadline
-import androidx.compose.material.icons.automirrored.rounded.ViewList
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import dev.rustmusic.android.ui.components.ChoiceMenu
-import dev.rustmusic.android.ui.components.quality
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -50,18 +48,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.rememberScrollState as rememberRowScroll
 import dev.rustmusic.android.R
 import dev.rustmusic.android.data.DirEntry
 import dev.rustmusic.android.data.FolderPreview
 import dev.rustmusic.android.data.FolderView
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.ui.components.Artwork
+import dev.rustmusic.android.ui.components.ChoiceMenu
 import dev.rustmusic.android.ui.components.EmptyState
 import dev.rustmusic.android.ui.components.FormatTag
 import dev.rustmusic.android.ui.components.TrackRow
+import dev.rustmusic.android.ui.components.ViewToggle
+import dev.rustmusic.android.ui.components.gridColumns
+import dev.rustmusic.android.ui.components.gridRows
 import dev.rustmusic.android.ui.components.plural
+import dev.rustmusic.android.ui.components.quality
+import dev.rustmusic.android.ui.components.sortedByKey
 import dev.rustmusic.android.ui.theme.Rm
 
 /** Une étape du fil d'Ariane : son libellé et le chemin qu'elle ouvre (null : la racine). */
@@ -104,14 +106,14 @@ private fun FolderPreview?.rank(): Long {
     return (if (dsd) 1_000_000_000L else 0L) + (bestBits ?: 0) * 1_000_000L + (bestRate ?: 0)
 }
 
-internal fun List<DirEntry>.sortedFor(sort: FolderSort): List<DirEntry> {
-    val byName = compareBy<DirEntry> { it.name.lowercase() }
-    return when (sort) {
-        FolderSort.Name -> sortedWith(byName)
-        FolderSort.Tracks -> sortedWith(compareByDescending<DirEntry> { it.preview?.trackCount ?: 0L }.then(byName))
-        FolderSort.Albums -> sortedWith(compareByDescending<DirEntry> { it.preview?.albumCount ?: 0L }.then(byName))
-        FolderSort.Quality -> sortedWith(compareByDescending<DirEntry> { it.preview.rank() }.then(byName))
-    }
+// Le plus grand d'abord, puis par nom
+private val CountThenName = compareByDescending<Pair<Long, String>> { it.first }.thenBy { it.second }
+
+internal fun List<DirEntry>.sortedFor(sort: FolderSort): List<DirEntry> = when (sort) {
+    FolderSort.Name -> sortedByKey { it.name.lowercase() }
+    FolderSort.Tracks -> sortedByKey(CountThenName) { (it.preview?.trackCount ?: 0L) to it.name.lowercase() }
+    FolderSort.Albums -> sortedByKey(CountThenName) { (it.preview?.albumCount ?: 0L) to it.name.lowercase() }
+    FolderSort.Quality -> sortedByKey(CountThenName) { it.preview.rank() to it.name.lowercase() }
 }
 
 /**
@@ -125,7 +127,7 @@ internal fun FolderBar(
 ) {
     val c = Rm.colors
     val crumbs = view.crumbs()
-    val scroll = rememberRowScroll()
+    val scroll = rememberScrollState()
     LaunchedEffect(crumbs.size) { scroll.animateScrollTo(scroll.maxValue) }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,15 +154,10 @@ internal fun FolderBar(
             }
             if (view.path != null) {
                 Spacer(Modifier.width(8.dp))
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(c.accent)
-                        .clickable(onClickLabel = "Lire le dossier", role = Role.Button) { onPlay(false) },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.PlayArrow, "Lire le dossier", tint = c.onAccent, modifier = Modifier.size(22.dp)) }
-                Box(
-                    Modifier.size(38.dp).clip(CircleShape).clickable(onClickLabel = "Lecture aléatoire du dossier", role = Role.Button) { onPlay(true) },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Shuffle, "Lecture aléatoire du dossier", tint = c.label, modifier = Modifier.size(21.dp)) }
+                CompactPlayShuffle(
+                    "Lire le dossier", "Lecture aléatoire du dossier",
+                    onPlay = { onPlay(false) }, onShuffle = { onPlay(true) },
+                )
             }
         }
         val count = listOfNotNull(
@@ -194,25 +191,22 @@ internal fun FolderBar(
     }
 }
 
-/** Les sous-dossiers (triés, dans l'affichage choisi), puis les morceaux du dossier dans leur ordre. */
-internal fun LazyListScope.folderItems(view: FolderView, mode: FolderMode, sort: FolderSort, onOpen: (String) -> Unit, onPlayTrack: (Int) -> Unit) {
-    val folders = view.folders.sortedFor(sort)
+/**
+ * Les sous-dossiers ([folders], déjà triés), dans l'affichage choisi, puis les morceaux du dossier
+ * dans leur ordre.
+ */
+internal fun LazyListScope.folderItems(view: FolderView, folders: List<DirEntry>, mode: FolderMode, onOpen: (String) -> Unit, onPlayTrack: (Int) -> Unit) {
     when (mode) {
-        FolderMode.Gallery -> {
-            val rows = folders.chunked(2)
-            items(rows.size, key = { "fg-" + rows[it].joinToString { e -> e.path } }) { i ->
-                Row(Modifier.padding(horizontal = 20.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    rows[i].forEach { e -> FolderCard(e, Modifier.weight(1f)) { onOpen(e.path) } }
-                    if (rows[i].size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-        }
-        else -> items(folders.size, key = { "fd-" + folders[it].path }) { i ->
+        FolderMode.Gallery -> gridRows(
+            folders, gridColumns(2, 170.dp), key = { row -> "fg-" + row.joinToString { e -> e.path } },
+            rowModifier = Modifier.padding(horizontal = 20.dp, vertical = 9.dp), spacing = 14.dp, contentType = "folder-cells",
+        ) { e, cell -> FolderCard(e, cell) { onOpen(e.path) } }
+        else -> items(folders.size, key = { "fd-" + folders[it].path }, contentType = { "folder-row" }) { i ->
             FolderRow(folders[i], covers = mode == FolderMode.Covers) { onOpen(folders[i].path) }
         }
     }
     if (view.tracks.isNotEmpty() && folders.isNotEmpty()) item(key = "ft-gap") { Spacer(Modifier.size(8.dp)) }
-    items(view.tracks.size, key = { "ft-" + view.tracks[it].id + "#" + it }) { i ->
+    items(view.tracks.size, key = { "ft-" + view.tracks[it].id + "#" + it }, contentType = { "track" }) { i ->
         TrackRow(view.tracks[i], onClick = { onPlayTrack(i) }, details = true, divider = false)
     }
     if (folders.isEmpty() && view.tracks.isEmpty()) {

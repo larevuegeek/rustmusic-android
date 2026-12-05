@@ -1,12 +1,12 @@
 package dev.rustmusic.android.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,8 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -63,11 +61,7 @@ fun RmDialog(
                 .padding(horizontal = 24.dp)
                 .widthIn(max = 440.dp)
                 .fillMaxWidth()
-                .shadow(28.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
-                .clip(shape)
-                .background(c.surfaceHigh.copy(alpha = 0.98f))
-                .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.01f), Color.White.copy(alpha = 0.03f))))
-                .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.10f))), shape)
+                .menuPanel(shape, elevation = 28.dp, opacity = 0.98f)
                 .padding(start = 22.dp, end = 16.dp, top = 22.dp, bottom = 14.dp),
         ) {
             Text(
@@ -78,21 +72,23 @@ fun RmDialog(
             Column(Modifier.padding(end = 6.dp)) { content() }
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    dismiss, color = c.secondary, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.clip(CircleShape).clickable(onClick = onDismiss).padding(horizontal = 14.dp, vertical = 10.dp),
+                TextAction(
+                    dismiss, color = c.secondary, shape = CircleShape,
+                    padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp), onClick = onDismiss,
                 )
                 if (confirm != null) {
                     val enabled = confirmEnabled && !busy
                     val bg = if (danger) c.danger.copy(alpha = 0.16f) else c.accent
                     val fg = if (danger) c.danger else c.onAccent
+                    // Bouton éteint : voile de l'encre du thème (blanc en sombre, presque noir en clair)
+                    val ink = if (c.isDark) Color.White else c.label
                     Box(
-                        Modifier.clip(CircleShape).background(if (enabled) bg else Color.White.copy(alpha = 0.06f))
+                        Modifier.clip(CircleShape).background(if (enabled) bg else ink.copy(alpha = 0.06f))
                             .clickable(enabled = enabled, onClick = onConfirm).padding(horizontal = 18.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = fg, strokeWidth = 2.dp)
-                        else Text(confirm, color = if (enabled) fg else Color.White.copy(alpha = 0.38f), style = MaterialTheme.typography.labelLarge)
+                        else Text(confirm, color = if (enabled) fg else ink.copy(alpha = 0.38f), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -104,11 +100,13 @@ fun RmDialog(
 @Composable
 fun RmSwitch(checked: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val c = Rm.colors
+    // En clair, un voile blanc sur fond blanc ne se verrait pas : voile sombre, pastille grise
+    val ink = if (c.isDark) Color.White else c.label
     Switch(
         checked = checked, onCheckedChange = onChange, enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedThumbColor = Color.White, checkedTrackColor = c.accent, checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = Color.White.copy(alpha = 0.85f), uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
+            uncheckedThumbColor = if (c.isDark) Color.White.copy(alpha = 0.85f) else c.tertiary, uncheckedTrackColor = ink.copy(alpha = 0.12f),
             uncheckedBorderColor = Color.Transparent,
         ),
     )

@@ -1,6 +1,8 @@
 package dev.rustmusic.android.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -13,18 +15,22 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.rustmusic.android.R
+import dev.rustmusic.android.ui.components.ApplySystemBars
 
 /** Vert RustMusic (celui de l'application de bureau 0.5). */
 val Emerald = Color(0xFF22C55E)
+
+/** Or du Hi-Res sur fond sombre : celui du thème sombre, et des pilules dorées de l'accueil (même en clair). */
+val Gold = Color(0xFFE8C46A)
 
 /** Les couleurs d'accent proposées, comme dans RustMusic 0.5. */
 val AccentPresets = listOf(
@@ -109,7 +115,7 @@ data class Palette(
 private fun onAccentFor(accent: Color) = if (accent.luminance() > 0.33f) Color(0xFF04140A) else Color.White
 
 private fun darkPalette(accent: Color): Palette {
-    val bg = Color(0xFF0B0D0C)
+    val bg = NightInk
     return Palette(
         accent = accent,
         accentText = lerp(accent, Color.White, 0.3f),
@@ -119,7 +125,7 @@ private fun darkPalette(accent: Color): Palette {
         background = bg,
         surface = Color(0xFF131715),
         surfaceHigh = Color(0xFF1B211E),
-        label = Color(0xFFF2F5F3),
+        label = SoftWhite,
         soft = Color(0xFFCFD6D2),
         secondary = Color(0xFF8B948F),
         tertiary = Color(0xFF6B746F),
@@ -128,7 +134,7 @@ private fun darkPalette(accent: Color): Palette {
         border = Color(0xFF1F2522),
         borderStrong = Color(0xFF2A312D),
         bar = bg,
-        gold = Color(0xFFE8C46A),
+        gold = Gold,
         goldBg = Color(0xFF231D0E),
         goldBorder = Color(0xFF4A3D1C),
         lossless = Color(0xFF6EE7A0),
@@ -232,11 +238,11 @@ fun RustMusicTheme(accent: Color = Emerald, mode: ThemeMode = ThemeMode.Dark, co
     }
     CompositionLocalProvider(LocalPalette provides palette) {
         MaterialTheme(colorScheme = scheme, typography = AppTypography) {
-            dev.rustmusic.android.ui.components.ApplySystemBars(darkTheme = dark)
+            ApplySystemBars(darkTheme = dark)
             // Couleur par défaut des textes et icônes hors Surface (sinon noir, même en sombre)
             CompositionLocalProvider(
-                androidx.compose.material3.LocalContentColor provides palette.label,
-                androidx.compose.material3.LocalTextStyle provides AppTypography.bodyMedium,
+                LocalContentColor provides palette.label,
+                LocalTextStyle provides AppTypography.bodyMedium,
                 content = content,
             )
         }
