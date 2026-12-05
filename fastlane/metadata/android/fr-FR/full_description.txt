@@ -1,0 +1,34 @@
+RustMusic est l'application Android de RustMusic Server, le serveur de musique libre et gratuit que vous installez chez vous (NAS, ordinateur, Raspberry Pi…). Votre bibliothèque reste la vôtre : vos fichiers, sur votre serveur, partout avec vous.
+
+Pas encore de serveur ? Touchez « Essayer la démo » sur le premier écran pour découvrir l'app avec une bibliothèque de démonstration, sans compte.
+
+QUALITÉ STUDIO
+• FLAC, ALAC, WAV, MP3, AAC, Opus… et même DSD et SACD, convertis à la volée par le serveur
+• Badges Hi-Res et Lossless, détail du format, de la résolution et du débit de chaque morceau
+• Qualité réglable séparément en Wi-Fi et en réseau mobile
+• Normalisation du volume (ReplayGain), par morceau ou par album
+
+VOTRE BIBLIOTHÈQUE, BIEN RANGÉE
+• Albums, artistes, morceaux, genres, dossiers et playlists
+• Recherche instantanée dans toute la bibliothèque
+• Mix générés pour vous : à redécouvrir, Hi-Res, par genre, aléatoire…
+• Vos propres mix, construits selon vos règles
+• Paroles synchronisées, titres aimés, reprise de l'écoute là où vous l'aviez laissée
+
+CONNEXION SIMPLE
+• Le serveur est trouvé automatiquement sur votre réseau Wi-Fi
+• Connexion par QR code, code d'appairage ou identifiants
+• Plusieurs profils d'écoute sur un même compte
+
+PARTOUT AVEC VOUS
+• Cache d'écoute : les morceaux déjà écoutés se rejouent sans réseau
+• Android Auto, widget, contrôles sur l'écran de verrouillage
+• Écouter sur… : envoyez la musique vers un lecteur de votre réseau, le téléphone devient la télécommande
+• Minuterie de mise en veille
+
+RESPECT DE LA VIE PRIVÉE
+Aucune publicité, aucun traceur, aucune donnée envoyée au développeur. L'app ne parle qu'à votre serveur.
+
+Libre et open source. Disponible en français, anglais, espagnol, allemand et italien.
+
+RustMusic Server est nécessaire pour écouter votre propre musique : rendez-vous sur rustmusic.dev pour l'installer.
