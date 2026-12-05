@@ -104,8 +104,9 @@ fun SearchScreen() {
         try {
             catching { app.repository.search(q) }
                 .onSuccess { r ->
-                    val kept = withArtistArt(r.filter { it.type in setOf("track", "album", "artist") })
-                    val paths = kept.filter { it.type == "track" }.mapNotNull { it.path }
+                    // Un même élément peut revenir deux fois (plusieurs bibliothèques) : une clé en double ferait planter la liste
+                    val kept = withArtistArt(r.filter { it.type in setOf("track", "album", "artist") }.distinctBy { it.rowKey })
+                    val paths = kept.filter { it.type == "track" }.mapNotNull { it.path }.distinct()
                     val tracks = catching { app.repository.tracksByPaths(paths).associateBy { it.path } }.getOrDefault(emptyMap())
                     // Par sûreté : une réponse d'une ancienne saisie n'écrase jamais la nouvelle
                     if (query.trim() != q) return@LaunchedEffect
@@ -227,6 +228,9 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onSubmit: () 
     }
 }
 
+/** L'identité d'un résultat dans la liste : un morceau par son chemin, le reste par son type et son id. */
+private val SearchResult.rowKey: String get() = if (type == "track" && path != null) "t:$path" else "$type-$id"
+
 private fun kindOf(r: SearchResult) = when (r.type) { "artist" -> "Artiste"; "album" -> "Album"; else -> "Morceau" }
 
 /**
@@ -237,7 +241,7 @@ private fun LazyListScope.resultItems(list: List<SearchResult>, trackOf: Map<Str
     val playable = list.mapNotNull { r -> trackOf[r.path] }
     items(
         list.size,
-        key = { "${list[it].type}-${list[it].id}" },
+        key = { list[it].rowKey },
         // Lignes de morceau et lignes simples ne se recyclent pas les unes dans les autres
         contentType = { if (list[it].type == "track" && trackOf[list[it].path] != null) "track" else "result" },
     ) { i ->

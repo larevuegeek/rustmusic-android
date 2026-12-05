@@ -167,12 +167,14 @@ fun HomeScreen() {
     BackHandler(enabled = editing) { editing = false }
 
     fun playRecent(list: List<RecentFile>, index: Int, resume: Boolean = false) = scope.launch {
-        catching { app.repository.tracksByPaths(list.map { it.path }) }
+        // Dans l'ordre des écoutes : la suite de la file suit « Écoutés récemment »
+        catching { app.repository.tracksInOrder(list.map { it.path }) }
             .onSuccess { tracks ->
                 val found = tracks.indexOfFirst { it.path == list[index].path }
-                // Morceau introuvable : on part du premier, depuis son début (pas à la position d'un autre)
-                val position = if (resume && found >= 0) (list[index].lastPosition * 1000).toLong() else 0L
-                app.player.play(tracks, found.coerceAtLeast(0), startPositionMs = position)
+                // Le fichier a disparu (supprimé, renommé, hors ligne) : on le dit, plutôt que lire un autre titre
+                if (found < 0) { nav.toast("Ce morceau n'est plus disponible"); return@onSuccess }
+                val position = if (resume) (list[index].lastPosition * 1000).toLong() else 0L
+                app.player.play(tracks, found, startPositionMs = position)
             }
             .onFailure { nav.toast(it.readable()) }
     }

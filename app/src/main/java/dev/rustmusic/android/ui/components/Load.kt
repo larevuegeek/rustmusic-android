@@ -101,6 +101,9 @@ class LoaderViewModel<T>(reconnected: Flow<Unit>, var version: Any?, var scope: 
     fun update(version: Any?, block: suspend () -> T) {
         this.version = version
         this.block = block
+        // Le premier chargement n'est pas fini : il n'est pas relancé (au démarrage, la reprise
+        // de la dernière écoute changerait la version et doublerait les appels, lents à froid)
+        if (_state.value is Load.Loading && job?.isActive == true) return
         reload(silent = true)
     }
 

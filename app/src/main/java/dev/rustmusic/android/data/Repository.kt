@@ -58,7 +58,7 @@ class Repository(private val client: ApiClient, private val store: SessionStore,
      * La dernière écoute sur ce téléphone : la file, le morceau et sa position (ce que montre le
      * widget). Null si rien n'est gardé, ou si le morceau n'est plus dans la file.
      */
-    fun localResume(): LocalResume? = offline.localResume()
+    fun localResume(): LocalResume? = offline.localResume()?.pastEnd()
 
     /**
      * La reprise depuis l'historique du serveur : les dernières écoutes, en commençant par la plus
@@ -70,9 +70,19 @@ class Repository(private val client: ApiClient, private val store: SessionStore,
         val last = recent.firstOrNull() ?: return@catching null
         val tracks = tracksInOrder(recent.map { it.path })
         if (tracks.isEmpty()) return@catching null
-        if (tracks[0].path == last.path) LocalResume(tracks, 0, (last.lastPosition * 1000).toLong())
+        if (tracks[0].path == last.path) LocalResume(tracks, 0, (last.lastPosition * 1000).toLong()).pastEnd()
         else LocalResume(tracks, 0, 0)
     }.getOrNull()
+
+    /**
+     * Une écoute arrêtée à la fin du morceau (il est allé au bout) ne se reprend pas là : la touche
+     * lecture n'aurait plus rien à jouer. On repart du suivant, ou du début s'il n'y en a pas.
+     */
+    private fun LocalResume.pastEnd(): LocalResume {
+        val seconds = tracks.getOrNull(index)?.duration ?: return this
+        if (positionMs < (seconds * 1000).toLong() - 3_000) return this
+        return if (index + 1 < tracks.size) LocalResume(tracks, index + 1, 0) else LocalResume(tracks, index, 0)
+    }
 
     // ─── Compte, bibliothèques ───
 
@@ -359,7 +369,12 @@ class Repository(private val client: ApiClient, private val store: SessionStore,
     suspend fun scrobbleNowPlaying(track: Track) = io { catching { api.scrobbleNowPlaying(PathRequest(track.path)) } }
     suspend fun scrobbleListen(track: Track, startedAtSec: Long) = io { catching { api.scrobbleListen(ListenRequest(track.path, startedAtSec)) } }
 
-    suspend fun lyrics(path: String): Lyrics? = io { catching { api.lyrics(path).data }.getOrNull() }
+    /** Les paroles, en distinguant leur absence (`null`, réponse 404) d'un serveur injoignable (échec). */
+    suspend fun lyricsResult(path: String): Result<Lyrics?> = io {
+        catching { api.lyrics(path).data }.recoverCatching { e ->
+            if (e is retrofit2.HttpException && e.code() == 404) null else throw e
+        }
+    }
 
     /** Tags du fichier et infos disque, lus en parallèle ; chacun peut manquer sans gêner l'autre. */
     suspend fun trackDetails(path: String): TrackDetails = io {

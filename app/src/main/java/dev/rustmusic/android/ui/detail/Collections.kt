@@ -39,8 +39,10 @@ import dev.rustmusic.android.ui.theme.Rm
 fun LikedScreen() {
     val app = LocalContext.current.app
     val liked by app.repository.liked.collectAsStateWithLifecycle()
-    val loaded = rememberLoad("liked", library = false) { app.repository.likedTracks() }
-    // Un morceau retiré des favoris disparaît de la liste (filtrée seulement quand l'un ou l'autre change)
+    // Un titre aimé ailleurs (menu, lecteur, autre appareil) : la liste est relue et l'ajoute
+    val loaded = rememberLoad("liked", liked, library = false) { app.repository.likedTracks() }
+    // Un morceau retiré des favoris disparaît aussitôt de la liste, sans attendre la relecture
+    // (filtrée seulement quand l'un ou l'autre change)
     val filtered = remember(loaded, liked) {
         when (val s = loaded.state) {
             is Load.Ok -> Loaded(s.copy(value = s.value.filter { it.path in liked }), loaded.reload)

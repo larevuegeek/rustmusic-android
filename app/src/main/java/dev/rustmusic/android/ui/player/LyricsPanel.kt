@@ -62,15 +62,26 @@ import kotlin.math.abs
 @Composable
 fun LyricsPanel(track: Track, modifier: Modifier = Modifier) {
     val app = LocalContext.current.app
-    val lyrics by produceState<Pair<String, Lyrics?>?>(null, track.path) { value = track.path to app.repository.lyrics(track.path) }
-    val loaded = lyrics?.takeIf { it.first == track.path }
+    // Serveur injoignable : quelques nouveaux essais avant de le dire (un échec n'est pas une absence)
+    val lyrics by produceState<Pair<String, Result<Lyrics?>>?>(null, track.path) {
+        var result = app.repository.lyricsResult(track.path)
+        for (wait in listOf(3_000L, 10_000L)) {
+            if (result.isSuccess) break
+            delay(wait)
+            result = app.repository.lyricsResult(track.path)
+        }
+        value = track.path to result
+    }
+    val loaded = lyrics?.takeIf { it.first == track.path }?.second
+    val found = loaded?.getOrNull()
 
     Box(modifier.fillMaxWidth().padding(top = 6.dp).fadeEdges()) {
         when {
             loaded == null -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = OnPlayer, strokeWidth = 2.dp)
-            !loaded.second?.synced.isNullOrBlank() -> SyncedLyrics(remember(loaded.second) { parseLrc(loaded.second!!.synced!!) })
-            !loaded.second?.plain.isNullOrBlank() -> Text(
-                loaded.second!!.plain!!,
+            loaded.isFailure -> EmptyPanel(R.drawable.ph_microphone_stage_duotone, "Paroles indisponibles", "Le serveur ne répond pas pour l'instant.", Modifier.align(Alignment.Center))
+            !found?.synced.isNullOrBlank() -> SyncedLyrics(remember(found) { parseLrc(found!!.synced!!) })
+            !found?.plain.isNullOrBlank() -> Text(
+                found!!.plain!!,
                 color = OnPlayer.copy(alpha = 0.88f), style = LyricStyle.copy(fontSize = 21.sp, lineHeight = 30.sp),
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 24.dp, bottom = 64.dp),
             )
