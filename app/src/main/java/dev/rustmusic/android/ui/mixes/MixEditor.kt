@@ -43,10 +43,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.AppJson
 import dev.rustmusic.android.data.SmartField
@@ -58,6 +60,8 @@ import dev.rustmusic.android.data.SmartVocabulary
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.MixEditorRoute
 import dev.rustmusic.android.ui.components.ChoiceMenu
@@ -72,7 +76,6 @@ import dev.rustmusic.android.ui.components.Segmented
 import dev.rustmusic.android.ui.components.Separator
 import dev.rustmusic.android.ui.components.TopBarSpace
 import dev.rustmusic.android.ui.components.TrackRow
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.theme.Rm
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -88,11 +91,74 @@ private val Sizes = listOf(30, 50, 100)
 
 /** Les champs, rangés comme on y pense : la musique, vos écoutes, le son, le fichier. */
 private val FieldGroups = listOf(
-    "Musique" to listOf("genre", "artist", "album_artist", "album", "title", "year"),
-    "Vos écoutes" to listOf("favorite", "rating", "play_count", "last_played_at", "created_at"),
-    "Son" to listOf("audio_format", "bits_per_sample", "sample_rate", "bitrate", "channels", "extension"),
-    "Fichier" to listOf("duration", "track_number", "disc_number", "file_size", "filename", "path", "is_available"),
+    R.string.mix_editor_group_music to listOf("genre", "artist", "album_artist", "album", "title", "year"),
+    R.string.mix_editor_group_listening to listOf("favorite", "rating", "play_count", "last_played_at", "created_at"),
+    R.string.mix_editor_group_sound to listOf("audio_format", "bits_per_sample", "sample_rate", "bitrate", "channels", "extension"),
+    R.string.mix_editor_group_file to listOf("duration", "track_number", "disc_number", "file_size", "filename", "path", "is_available"),
 )
+
+/**
+ * Les intitulés des champs, dans la langue de l'app. Le serveur ne les donne qu'en français :
+ * un champ inconnu ici (ajouté plus tard au serveur) garde l'intitulé du serveur.
+ */
+private val FieldLabels: Map<String, Int> = mapOf(
+    "title" to R.string.mix_field_title,
+    "artist" to R.string.mix_field_artist,
+    "album" to R.string.mix_field_album,
+    "album_artist" to R.string.mix_field_album_artist,
+    "genre" to R.string.mix_field_genre,
+    "year" to R.string.mix_field_year,
+    "audio_format" to R.string.mix_field_audio_format,
+    "extension" to R.string.mix_field_extension,
+    "filename" to R.string.mix_field_filename,
+    "path" to R.string.mix_field_path,
+    "duration" to R.string.mix_field_duration,
+    "rating" to R.string.mix_field_rating,
+    "play_count" to R.string.mix_field_play_count,
+    "track_number" to R.string.mix_field_track_number,
+    "disc_number" to R.string.mix_field_disc_number,
+    "bitrate" to R.string.mix_field_bitrate,
+    "sample_rate" to R.string.mix_field_sample_rate,
+    "bits_per_sample" to R.string.mix_field_bits_per_sample,
+    "channels" to R.string.mix_field_channels,
+    "file_size" to R.string.mix_field_file_size,
+    "created_at" to R.string.mix_field_created_at,
+    "last_played_at" to R.string.mix_field_last_played_at,
+    "favorite" to R.string.mix_field_favorite,
+    "is_available" to R.string.mix_field_is_available,
+)
+
+/** Les intitulés des opérateurs, dans la langue de l'app ; un opérateur inconnu garde celui du serveur. */
+private val OperatorLabels: Map<String, Int> = mapOf(
+    "contains" to R.string.mix_op_contains,
+    "not_contains" to R.string.mix_op_not_contains,
+    "is" to R.string.mix_op_is,
+    "is_not" to R.string.mix_op_is_not,
+    "starts_with" to R.string.mix_op_starts_with,
+    "ends_with" to R.string.mix_op_ends_with,
+    "is_empty" to R.string.mix_op_is_empty,
+    "is_not_empty" to R.string.mix_op_is_not_empty,
+    "eq" to R.string.mix_op_eq,
+    "neq" to R.string.mix_op_neq,
+    "gt" to R.string.mix_op_gt,
+    "gte" to R.string.mix_op_gte,
+    "lt" to R.string.mix_op_lt,
+    "lte" to R.string.mix_op_lte,
+    "between" to R.string.mix_op_between,
+    "before" to R.string.mix_op_before,
+    "after" to R.string.mix_op_after,
+    "in_last" to R.string.mix_op_in_last,
+    "not_in_last" to R.string.mix_op_not_in_last,
+    "is_true" to R.string.mix_op_is_true,
+    "is_false" to R.string.mix_op_is_false,
+    "in_top_played" to R.string.mix_op_in_top_played,
+)
+
+@Composable
+private fun SmartField.text(): String = FieldLabels[key]?.let { stringResource(it) } ?: label
+
+@Composable
+private fun SmartOperator.text(): String = OperatorLabels[key]?.let { stringResource(it) } ?: label
 
 /** Un ingrédient en cours d'édition ; un groupe venu du bureau reste tel quel ([raw]). */
 @Serializable
@@ -225,14 +291,14 @@ fun MixEditorScreen(route: MixEditorRoute) {
     fun save() {
         val r = rules ?: return
         when {
-            name.isBlank() -> { problem = "Donnez un nom au mix"; return }
-            r.rules.isEmpty() -> { problem = "Ajoutez au moins un ingrédient complet"; return }
+            name.isBlank() -> { problem = str(R.string.mix_editor_name_required); return }
+            r.rules.isEmpty() -> { problem = str(R.string.mix_editor_ingredient_required); return }
         }
         saving = true
         scope.launch {
             catching { app.repository.saveMix(route.id, name.trim(), data?.color ?: "#a855f7", r) }
                 .onSuccess {
-                    nav.toast(if (route.id == null) "Mix « ${name.trim()} » créé" else "Mix modifié")
+                    nav.toast(if (route.id == null) str(R.string.mix_editor_created, name.trim()) else str(R.string.mix_editor_saved))
                     nav.back()
                 }
                 .onFailure { problem = it.readable() }
@@ -240,16 +306,16 @@ fun MixEditorScreen(route: MixEditorRoute) {
         }
     }
 
-    DetailScaffold(if (route.id == null) "Nouveau mix" else "Modifier le mix", maxContentWidth = 760.dp) {
+    DetailScaffold(stringResource(if (route.id == null) R.string.mix_editor_new else R.string.mix_edit), maxContentWidth = 760.dp) {
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
                 TopBarSpace()
-                GroupLabel("VOTRE MIX")
+                GroupLabel(stringResource(R.string.mix_tag_yours))
                 Spacer(Modifier.height(4.dp))
-                Text(if (route.id == null) "Nouveau mix" else "Modifier le mix", style = MaterialTheme.typography.displaySmall)
+                Text(stringResource(if (route.id == null) R.string.mix_editor_new else R.string.mix_edit), style = MaterialTheme.typography.displaySmall)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Chaque jour, RustMusic tire au hasard des titres qui suivent vos ingrédients.",
+                    stringResource(R.string.mix_editor_intro),
                     color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -266,11 +332,11 @@ fun MixEditorScreen(route: MixEditorRoute) {
 
         item {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp)) {
-                Field(name, { name = it; problem = null }, "Nom du mix")
+                Field(name, { name = it; problem = null }, stringResource(R.string.mix_editor_name))
             }
         }
 
-        item { GroupHeader("Ingrédients") }
+        item { GroupHeader(stringResource(R.string.mix_editor_ingredients)) }
         item {
             Grouped {
                 ingredients.forEachIndexed { i, ing ->
@@ -290,38 +356,41 @@ fun MixEditorScreen(route: MixEditorRoute) {
                 ) {
                     Icon(Icons.Rounded.Add, null, tint = Rm.colors.accent, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text("Ajouter un ingrédient", color = Rm.colors.accentText, style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.mix_editor_add_ingredient), color = Rm.colors.accentText, style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
         if (ingredients.size > 1) item {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
-                Text("Les titres doivent suivre", color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
-                Segmented(listOf("all", "any"), match, { if (it == "all") "Tous les ingrédients" else "Au moins un" }, { match = it })
+                Text(stringResource(R.string.mix_editor_match_label), color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
+                val matchAll = stringResource(R.string.mix_editor_match_all)
+                val matchAny = stringResource(R.string.mix_editor_match_any)
+                Segmented(listOf("all", "any"), match, { if (it == "all") matchAll else matchAny }, { match = it })
             }
         }
 
-        item { GroupHeader("Taille du tirage") }
+        item { GroupHeader(stringResource(R.string.mix_editor_size)) }
         item {
-            Segmented(sizes, size, { if (it == AllTracks) "Tous" else "$it titres" }, { size = it }, Modifier.padding(horizontal = 20.dp))
+            val sizeLabels = sizes.associateWith { if (it == AllTracks) stringResource(R.string.mix_editor_size_all) else plural(R.plurals.mix_tracks, it) }
+            Segmented(sizes, size, { sizeLabels.getValue(it) }, { size = it }, Modifier.padding(horizontal = 20.dp))
         }
 
-        item { GroupHeader("Aperçu") }
+        item { GroupHeader(stringResource(R.string.mix_editor_preview)) }
         item {
             Grouped {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             when {
-                                rules?.rules.isNullOrEmpty() -> "Complétez un ingrédient"
+                                rules?.rules.isNullOrEmpty() -> stringResource(R.string.mix_editor_incomplete)
                                 count == null -> "…"
-                                count == 0L -> "Aucun titre ne suit ces ingrédients pour l'instant."
-                                else -> "${plural(count!!, "titre suit", "titres suivent")} ces ingrédients"
+                                count == 0L -> stringResource(R.string.mix_editor_no_match)
+                                else -> plural(R.plurals.mix_editor_matching, count!!)
                             },
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         if ((count ?: 0) > 0) Text(
-                            "${if (size == AllTracks) count!! else minOf(size.toLong(), count!!)} tirés au hasard chaque jour",
+                            plural(R.plurals.mix_editor_drawn_daily, if (size == AllTracks) count!! else minOf(size.toLong(), count!!)),
                             color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -339,7 +408,7 @@ fun MixEditorScreen(route: MixEditorRoute) {
                     Text(it, color = Rm.colors.danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
                 }
                 PrimaryButton(
-                    if (route.id == null) "Créer le mix" else "Enregistrer", Icons.Rounded.Check, onClick = ::save,
+                    stringResource(if (route.id == null) R.string.mix_editor_create else R.string.mix_editor_save), Icons.Rounded.Check, onClick = ::save,
                     modifier = Modifier.fillMaxWidth(), busy = saving,
                 )
             }
@@ -368,8 +437,8 @@ private fun IngredientRow(
             Icon(Icons.Rounded.Layers, null, tint = c.secondary, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Groupe de ${plural((ing.raw.rules?.size ?: 0).toLong(), "règle", "règles")}", style = MaterialTheme.typography.bodyLarge)
-                Text("Créé sur le bureau, gardé tel quel", color = c.secondary, style = MaterialTheme.typography.bodySmall)
+                Text(plural(R.plurals.mix_editor_group_rules, ing.raw.rules?.size ?: 0), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.mix_editor_group_from_desktop), color = c.secondary, style = MaterialTheme.typography.bodySmall)
             }
             if (removable) RemoveButton(onRemove)
         }
@@ -381,12 +450,12 @@ private fun IngredientRow(
     var opMenu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MenuChip(field?.label ?: ing.field, accent = true, onClick = onPickField)
+            MenuChip(field?.text() ?: ing.field, accent = true, onClick = onPickField)
             Spacer(Modifier.width(6.dp))
             Box {
-                MenuChip(op?.label ?: ing.op, accent = false) { opMenu = true }
+                MenuChip(op?.text() ?: ing.op, accent = false) { opMenu = true }
                 ChoiceMenu(
-                    opMenu, field?.label ?: "Condition", ops.map { it.label }, ops.indexOfFirst { it.key == ing.op }.coerceAtLeast(0),
+                    opMenu, field?.text() ?: stringResource(R.string.mix_editor_condition), ops.map { it.text() }, ops.indexOfFirst { it.key == ing.op }.coerceAtLeast(0),
                     onDismiss = { opMenu = false }, width = 260.dp, offsetY = 40.dp,
                 ) { i ->
                     opMenu = false
@@ -402,16 +471,16 @@ private fun IngredientRow(
             val numeric = field?.kind == "number" || ing.op in setOf("in_last", "not_in_last", "in_top_played")
             val keyboard = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text)
             val hint = when {
-                ing.op in setOf("in_last", "not_in_last") -> "Nombre de jours"
-                ing.op == "in_top_played" -> "Nombre de titres"
-                field?.kind == "date" -> "AAAA-MM-JJ"
-                else -> field?.label ?: "Valeur"
+                ing.op in setOf("in_last", "not_in_last") -> stringResource(R.string.mix_editor_days)
+                ing.op == "in_top_played" -> stringResource(R.string.mix_editor_track_count)
+                field?.kind == "date" -> stringResource(R.string.mix_editor_date_hint)
+                else -> field?.text() ?: stringResource(R.string.mix_editor_value)
             }
             Column(Modifier.padding(end = 8.dp, top = 2.dp)) {
                 if (arity == 2) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.weight(1f)) { Field(ing.a, { onChange(ing.copy(a = it)) }, "De", keyboard) }
-                        Box(Modifier.weight(1f)) { Field(ing.b, { onChange(ing.copy(b = it)) }, "À", keyboard) }
+                        Box(Modifier.weight(1f)) { Field(ing.a, { onChange(ing.copy(a = it)) }, stringResource(R.string.mix_editor_from), keyboard) }
+                        Box(Modifier.weight(1f)) { Field(ing.b, { onChange(ing.copy(b = it)) }, stringResource(R.string.mix_editor_to), keyboard) }
                     }
                 } else {
                     Field(ing.a, { onChange(ing.copy(a = it)) }, hint, keyboard)
@@ -442,23 +511,24 @@ private fun MenuChip(text: String, accent: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun RemoveButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.mix_editor_remove_ingredient)
     Box(
-        Modifier.size(36.dp).clip(CircleShape).clickable(onClickLabel = "Retirer l'ingrédient", role = Role.Button, onClick = onClick),
+        Modifier.size(36.dp).clip(CircleShape).clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Rounded.Close, "Retirer l'ingrédient", tint = Rm.colors.secondary, modifier = Modifier.size(20.dp)) }
+    ) { Icon(Icons.Rounded.Close, label, tint = Rm.colors.secondary, modifier = Modifier.size(20.dp)) }
 }
 
 /** Le choix du champ : les champs du serveur, rangés par thème. */
 @Composable
 private fun FieldSheet(vocab: SmartVocabulary, selected: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val known = FieldGroups.flatMap { it.second }.toSet()
-    val groups = FieldGroups.map { (title, keys) -> title to keys.mapNotNull { vocab.field(it) } } +
-        listOf("Autres" to vocab.fields.filter { it.key !in known })
+    val groups: List<Pair<Int, List<SmartField>>> = FieldGroups.map { (title, keys) -> title to keys.mapNotNull { vocab.field(it) } } +
+        listOf(R.string.mix_editor_group_other to vocab.fields.filter { it.key !in known })
     RmBottomSheet(onDismiss) {
         Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
-            Text("Ingrédient", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp))
+            Text(stringResource(R.string.mix_editor_ingredient), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp))
             groups.filter { it.second.isNotEmpty() }.forEach { (title, fields) ->
-                GroupHeader(title)
+                GroupHeader(stringResource(title))
                 Grouped {
                     fields.forEachIndexed { i, f ->
                         if (i > 0) Separator(start = 16.dp)
@@ -466,7 +536,7 @@ private fun FieldSheet(vocab: SmartVocabulary, selected: String?, onDismiss: () 
                             Modifier.fillMaxWidth().clickable { onPick(f.key) }.padding(horizontal = 16.dp, vertical = 13.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(f.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            Text(f.text(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                             if (f.key == selected) Icon(Icons.Rounded.Check, null, tint = Rm.colors.accent, modifier = Modifier.size(20.dp))
                         }
                     }

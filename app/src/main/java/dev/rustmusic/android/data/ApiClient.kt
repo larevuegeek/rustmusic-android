@@ -2,6 +2,8 @@ package dev.rustmusic.android.data
 
 import android.os.Build
 import dev.rustmusic.android.BuildConfig
+import dev.rustmusic.android.R
+import dev.rustmusic.android.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -304,7 +306,8 @@ class ApiClient(private val store: SessionStore, val reach: Reachability, cacheD
                 lastError = e
             }
         }
-        throw lastError ?: IllegalArgumentException("Adresse invalide")
+        // Les IOException se lisent « Serveur injoignable » (`readable()`) : seul ce message-ci s'affiche tel quel
+        throw lastError ?: IllegalArgumentException(str(R.string.core_error_invalid_address))
     }
 
     private fun normalizeCandidates(raw: String): List<String> {

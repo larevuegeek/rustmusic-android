@@ -1,5 +1,6 @@
 package dev.rustmusic.android.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -55,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rustmusic.android.BuildConfig
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.RefreshRequest
 import dev.rustmusic.android.data.catching
@@ -85,16 +88,16 @@ import dev.rustmusic.android.ui.theme.Rm
 import kotlinx.coroutines.launch
 
 /** Les rubriques des réglages : une seule page sur téléphone, une barre latérale sur grand écran. */
-private enum class SettingsPane(val label: String, val icon: ImageVector) {
-    Profile("Profil d'écoute", Icons.Rounded.Person),
-    Appearance("Apparence", Icons.Rounded.Palette),
-    Quality("Qualité d'écoute", Icons.Rounded.GraphicEq),
-    Volume("Volume", Icons.AutoMirrored.Rounded.VolumeUp),
-    Storage("Stockage", Icons.Rounded.SdStorage),
-    Scrobble("Suivi d'écoute", Icons.Rounded.History),
-    Library("Ma bibliothèque", Icons.Rounded.LibraryMusic),
-    Security("Sécurité", Icons.Rounded.Lock),
-    Server("Serveur", Icons.Rounded.Dns),
+private enum class SettingsPane(@StringRes val labelRes: Int, val icon: ImageVector) {
+    Profile(R.string.settings_pane_profile, Icons.Rounded.Person),
+    Appearance(R.string.settings_pane_appearance, Icons.Rounded.Palette),
+    Quality(R.string.settings_pane_quality, Icons.Rounded.GraphicEq),
+    Volume(R.string.settings_pane_volume, Icons.AutoMirrored.Rounded.VolumeUp),
+    Storage(R.string.settings_pane_storage, Icons.Rounded.SdStorage),
+    Scrobble(R.string.settings_pane_scrobble, Icons.Rounded.History),
+    Library(R.string.settings_pane_library, Icons.Rounded.LibraryMusic),
+    Security(R.string.settings_pane_security, Icons.Rounded.Lock),
+    Server(R.string.settings_pane_server, Icons.Rounded.Dns),
 }
 
 @Composable
@@ -115,7 +118,7 @@ fun SettingsScreen() {
                 (me.state as? Load.Ok)?.value?.user?.let { user ->
                     item {
                         Text(
-                            "Compte ${user.displayName ?: user.username}", color = Rm.colors.tertiary, style = MaterialTheme.typography.bodySmall,
+                            stringResource(R.string.settings_account, user.displayName ?: user.username), color = Rm.colors.tertiary, style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(start = 20.dp, top = 8.dp),
                         )
                     }
@@ -125,19 +128,13 @@ fun SettingsScreen() {
             SettingsPane.Quality -> {
                 item { QualityCard(session) }
                 item {
-                    SettingsNote(
-                        "« Sans perte » envoie le fichier d'origine quand le téléphone sait le lire (FLAC, MP3, AAC, Opus, Vorbis, WAV). " +
-                            "Les autres formats (DSD, SACD, APE, ALAC…) sont convertis en FLAC par le serveur.",
-                    )
+                    SettingsNote(stringResource(R.string.settings_quality_note))
                 }
             }
             SettingsPane.Volume -> {
                 item { VolumeCard(session) }
                 item {
-                    SettingsNote(
-                        "Tous les morceaux sortent au même niveau, d'après leurs infos ReplayGain. " +
-                            "Ceux qui n'en ont pas sont réglés au niveau moyen de la bibliothèque.",
-                    )
+                    SettingsNote(stringResource(R.string.settings_volume_note))
                 }
             }
             SettingsPane.Storage -> item { StorageCard() }
@@ -157,22 +154,22 @@ fun SettingsScreen() {
                 paneItems = paneItems,
             )
         } else {
-            DetailScaffold("Réglages") {
+            DetailScaffold(stringResource(R.string.settings_title)) {
                 item { TopBarSpace() }
-                item { Text("Réglages", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 20.dp, bottom = 4.dp)) }
+                item { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 20.dp, bottom = 4.dp)) }
                 SettingsPane.entries.forEach { pane ->
-                    item { GroupHeader(pane.label) }
+                    item { GroupHeader(stringResource(pane.labelRes)) }
                     paneItems(pane)
                 }
                 item { Spacer(Modifier.height(20.dp)) }
                 item {
                     Grouped {
-                        MenuRow("Se déconnecter", Icons.AutoMirrored.Rounded.Logout, tint = Rm.colors.danger) { confirmLogout = true }
+                        MenuRow(stringResource(R.string.settings_logout), Icons.AutoMirrored.Rounded.Logout, tint = Rm.colors.danger) { confirmLogout = true }
                     }
                 }
                 item {
                     Text(
-                        "RustMusic pour Android ${BuildConfig.VERSION_NAME}",
+                        stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                         color = Rm.colors.tertiary, style = MonoStyle.copy(fontSize = 11.sp),
                         modifier = Modifier.fillMaxWidth().padding(top = 24.dp), textAlign = TextAlign.Center,
                     )
@@ -183,7 +180,7 @@ fun SettingsScreen() {
 
     if (confirmLogout) {
         RmDialog(
-            "Se déconnecter ?", onDismiss = { confirmLogout = false }, confirm = "Se déconnecter", danger = true,
+            stringResource(R.string.settings_logout_title), onDismiss = { confirmLogout = false }, confirm = stringResource(R.string.settings_logout), danger = true,
             onConfirm = {
                 confirmLogout = false
                 val refresh = app.store.current.refreshToken
@@ -197,7 +194,7 @@ fun SettingsScreen() {
                 }
             },
         ) {
-            Text("Cet appareil sera retiré des appareils connectés de votre compte.", color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.settings_logout_text), color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -225,34 +222,34 @@ private fun SettingsSidebarLayout(
         ) {
             Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = nav::back) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, "Retour", tint = c.label, modifier = Modifier.size(20.dp).padding(start = 5.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, stringResource(R.string.settings_back), tint = c.label, modifier = Modifier.size(20.dp).padding(start = 5.dp))
                 }
             }
-            Text("Réglages", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 12.dp, bottom = 18.dp))
+            Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 12.dp, bottom = 18.dp))
             // Le profil actif en tête, comme le compte en haut des réglages d'une tablette
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                     .background(if (pane == SettingsPane.Profile) c.label.copy(alpha = 0.08f) else Color.Transparent)
-                    .clickable(onClickLabel = "Profils d'écoute") { pane = SettingsPane.Profile }
+                    .clickable(onClickLabel = stringResource(R.string.settings_profiles_label)) { pane = SettingsPane.Profile }
                     .padding(horizontal = 10.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) { profilDisc(52.dp) }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(profilName ?: "Profil", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (account != null) Text("Compte $account", color = c.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(profilName ?: stringResource(R.string.settings_profile_fallback), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (account != null) Text(stringResource(R.string.settings_account, account), color = c.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiary, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.height(14.dp))
             SettingsPane.entries.drop(1).forEach { p ->
-                SidebarRow(p.label, p.icon, selected = p == pane) { pane = p }
+                SidebarRow(stringResource(p.labelRes), p.icon, selected = p == pane) { pane = p }
             }
             Spacer(Modifier.height(14.dp))
-            SidebarRow("Se déconnecter", Icons.AutoMirrored.Rounded.Logout, selected = false, tint = c.danger, onClick = onLogout)
+            SidebarRow(stringResource(R.string.settings_logout), Icons.AutoMirrored.Rounded.Logout, selected = false, tint = c.danger, onClick = onLogout)
             Text(
-                "RustMusic pour Android ${BuildConfig.VERSION_NAME}",
+                stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                 color = c.tertiary, style = MonoStyle.copy(fontSize = 11.sp),
                 modifier = Modifier.padding(start = 14.dp, top = 18.dp),
             )
@@ -272,7 +269,7 @@ private fun SettingsSidebarLayout(
                     item { TopBarSpace() }
                     item {
                         Text(
-                            shown.label, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            stringResource(shown.labelRes), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                             modifier = Modifier.padding(start = 24.dp, top = 6.dp, bottom = 18.dp),
                         )
                     }

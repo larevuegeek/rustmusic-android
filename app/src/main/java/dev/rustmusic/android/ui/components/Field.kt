@@ -32,10 +32,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.theme.Rm
 
 /**
@@ -74,7 +76,7 @@ fun Field(
         trailingIcon = trailing ?: if (password) {
             {
                 IconButton(onClick = { visible = !visible }) {
-                    Icon(if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (visible) "Masquer" else "Afficher", tint = c.secondary)
+                    Icon(if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, stringResource(if (visible) R.string.comp_password_hide else R.string.comp_password_show), tint = c.secondary)
                 }
             }
         } else null,

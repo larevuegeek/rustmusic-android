@@ -46,8 +46,15 @@ class RustMusicApp : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
         private set
 
+    companion object {
+        /** L'application, pour les textes traduits hors de Compose (`str()` de Strings.kt). */
+        lateinit var instance: RustMusicApp
+            private set
+    }
+
     override fun onCreate() {
         super.onCreate()
+        instance = this
         container = AppContainer(this)
         // Le cache d'écoute lit son index sur disque à l'ouverture : le faire ici, hors du thread
         // principal, plutôt qu'au premier morceau lancé

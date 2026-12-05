@@ -78,12 +78,14 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.components.PrimaryButton
 import dev.rustmusic.android.ui.theme.Rm
 import kotlinx.coroutines.delay
@@ -129,6 +131,7 @@ internal fun ScanStep(state: OnboardingState, onCode: (Uri) -> Unit, onManual: (
     var ignored by remember { mutableStateOf<String?>(null) }
     var ignoredSeenAt by remember { mutableLongStateOf(0L) }
     var hole by remember { mutableStateOf(Rect.Zero) }
+    val notRustMusic = stringResource(R.string.onboard_scan_not_rustmusic)
 
     // L'appairage a échoué (chaque erreur a son numéro, même si le message est identique) : on
     // reprend la visée, sans renvoyer ce code-là tant qu'il est devant la caméra
@@ -158,7 +161,7 @@ internal fun ScanStep(state: OnboardingState, onCode: (Uri) -> Unit, onManual: (
                 onCode(Uri.parse(raw))
             }
         } else {
-            localError = "Ce QR code ne vient pas d'un serveur RustMusic"
+            localError = notRustMusic
             ignored = raw
             ignoredSeenAt = now
             haptics.performHapticFeedback(HapticFeedbackType.Reject)
@@ -189,10 +192,10 @@ internal fun ScanStep(state: OnboardingState, onCode: (Uri) -> Unit, onManual: (
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                GlassCircle(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", onCamera, onClick = onBack)
+                GlassCircle(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.onboard_back), onCamera, onClick = onBack)
                 Spacer(Modifier.weight(1f))
                 if (onCamera && hasTorch) {
-                    GlassCircle(if (torch) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff, "Lampe torche", onCamera, active = torch) { torch = !torch }
+                    GlassCircle(if (torch) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff, stringResource(R.string.onboard_torch), onCamera, active = torch) { torch = !torch }
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -200,17 +203,17 @@ internal fun ScanStep(state: OnboardingState, onCode: (Uri) -> Unit, onManual: (
             if (onCamera) {
                 Viewfinder(detected, Modifier.size(Frame).onGloballyPositioned { hole = it.boundsInRoot() })
                 Spacer(Modifier.height(30.dp))
-                Text("Scanner le QR code", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                Text(stringResource(R.string.onboard_scan_the_qr), style = MaterialTheme.typography.headlineSmall, color = Color.White)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Visez le QR code de Réglages › Applications mobiles, sur l'interface web du serveur.",
+                    stringResource(R.string.onboard_scan_hint),
                     color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 320.dp),
                 )
                 Spacer(Modifier.height(18.dp))
                 Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) {
                     when {
-                        state.busy -> StatusPill("Appairage en cours…", busy = true)
+                        state.busy -> StatusPill(stringResource(R.string.onboard_pairing_busy), busy = true)
                         state.error != null -> StatusPill(state.error, onRetry = if (ignored != null) ({ ignored = null }) else null)
                         localError != null -> StatusPill(localError!!)
                     }
@@ -233,7 +236,7 @@ internal fun ScanStep(state: OnboardingState, onCode: (Uri) -> Unit, onManual: (
             }
 
             Spacer(Modifier.weight(1f))
-            GlassPill("Saisir un code à la place", Icons.Rounded.Keyboard, onCamera, onManual)
+            GlassPill(stringResource(R.string.onboard_enter_code_instead), Icons.Rounded.Keyboard, onCamera, onManual)
         }
     }
 }
@@ -335,19 +338,18 @@ private fun CameraBlocked(unavailable: Boolean, denied: Boolean, onAllow: () -> 
         }
         Spacer(Modifier.height(22.dp))
         Text(
-            if (unavailable) "Caméra indisponible" else "Accès à la caméra",
+            stringResource(if (unavailable) R.string.onboard_camera_unavailable_title else R.string.onboard_camera_access_title),
             style = MaterialTheme.typography.headlineSmall, color = c.label, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            if (unavailable) "Aucune caméra utilisable sur cet appareil. Saisissez plutôt le code d'appairage."
-            else "RustMusic n'utilise la caméra que pour lire le QR code de votre serveur.",
+            stringResource(if (unavailable) R.string.onboard_camera_unavailable_text else R.string.onboard_camera_access_text),
             color = c.secondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
         )
         if (!unavailable) {
             Spacer(Modifier.height(24.dp))
             PrimaryButton(
-                if (denied) "Ouvrir les réglages" else "Autoriser la caméra",
+                stringResource(if (denied) R.string.onboard_open_settings else R.string.onboard_allow_camera),
                 Icons.Rounded.PhotoCamera, onAllow, Modifier.fillMaxWidth(),
             )
         }
@@ -409,7 +411,7 @@ private fun StatusPill(text: String, busy: Boolean = false, onRetry: (() -> Unit
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.5f))
             .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-            .then(if (onRetry != null) Modifier.clickable(role = Role.Button, onClickLabel = "Réessayer", onClick = onRetry) else Modifier)
+            .then(if (onRetry != null) Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.onboard_retry), onClick = onRetry) else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -419,7 +421,7 @@ private fun StatusPill(text: String, busy: Boolean = false, onRetry: (() -> Unit
         Text(text, color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
         if (onRetry != null) {
             Spacer(Modifier.width(10.dp))
-            Text("Réessayer", color = Rm.colors.accent, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(stringResource(R.string.onboard_retry), color = Rm.colors.accent, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }

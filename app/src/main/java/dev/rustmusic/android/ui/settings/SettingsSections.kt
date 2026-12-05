@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -51,12 +52,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.DeviceSession
 import dev.rustmusic.android.data.LibraryStats
 import dev.rustmusic.android.data.ScrobbleAccount
 import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.components.Field
 import dev.rustmusic.android.ui.components.FlatTag
@@ -70,7 +74,6 @@ import dev.rustmusic.android.ui.components.TextAction
 import dev.rustmusic.android.ui.components.formatBytes
 import dev.rustmusic.android.ui.components.formatCount
 import dev.rustmusic.android.ui.components.formatLongDuration
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.rememberLoad
 import dev.rustmusic.android.ui.theme.Rm
 import dev.rustmusic.android.ui.theme.TextFamily
@@ -90,15 +93,16 @@ private fun parseServerTime(s: String?): Instant? = s?.let {
 }
 
 /** « à l'instant », « il y a 12 min », « il y a 3 h », « il y a 4 j ». */
+@Composable
 private fun relativeTime(s: String?): String? {
     val t = parseServerTime(s) ?: return null
     val d = Duration.between(t, Instant.now())
     return when {
-        d.toMinutes() < 1 -> "à l'instant"
-        d.toMinutes() < 60 -> "il y a ${d.toMinutes()} min"
-        d.toHours() < 24 -> "il y a ${d.toHours()} h"
-        d.toDays() < 30 -> "il y a ${d.toDays()} j"
-        else -> "il y a ${d.toDays() / 30} mois"
+        d.toMinutes() < 1 -> stringResource(R.string.settings_relative_now)
+        d.toMinutes() < 60 -> stringResource(R.string.settings_relative_minutes, d.toMinutes())
+        d.toHours() < 24 -> stringResource(R.string.settings_relative_hours, d.toHours())
+        d.toDays() < 30 -> stringResource(R.string.settings_relative_days, d.toDays())
+        else -> plural(R.plurals.settings_relative_months, d.toDays() / 30)
     }
 }
 
@@ -112,7 +116,7 @@ internal fun LibraryStatsCard() {
     (loaded.state as? Load.Failed)?.let { failed ->
         // Sans quoi la rubrique resterait vide, sans moyen de relancer
         Grouped {
-            SettingRow("Statistiques indisponibles", failed.message) { TextAction("Réessayer") { loaded.reload() } }
+            SettingRow(stringResource(R.string.settings_stats_unavailable), failed.message) { TextAction(stringResource(R.string.settings_retry)) { loaded.reload() } }
         }
         return
     }
@@ -120,22 +124,23 @@ internal fun LibraryStatsCard() {
     Grouped {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(Modifier.fillMaxWidth()) {
-                StatCell(stats.totalTracks, "titres", Modifier.weight(1f))
-                StatCell(stats.totalAlbums, "albums", Modifier.weight(1f))
+                StatCell(stats.totalTracks, stringResource(R.string.settings_stat_tracks), Modifier.weight(1f))
+                StatCell(stats.totalAlbums, stringResource(R.string.settings_stat_albums), Modifier.weight(1f))
             }
             Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth()) {
-                StatCell(stats.totalArtists, "artistes", Modifier.weight(1f))
-                StatCell(stats.totalGenres, "genres", Modifier.weight(1f))
+                StatCell(stats.totalArtists, stringResource(R.string.settings_stat_artists), Modifier.weight(1f))
+                StatCell(stats.totalGenres, stringResource(R.string.settings_stat_genres), Modifier.weight(1f))
             }
             Spacer(Modifier.height(18.dp))
             FormatsBar(stats)
             Spacer(Modifier.height(14.dp))
+            val scanned = relativeTime(scan)?.let { stringResource(R.string.settings_stats_scanned, it) }
             Text(
                 listOfNotNull(
-                    formatLongDuration(stats.totalDurationSec, days = true) + " d'écoute",
+                    stringResource(R.string.settings_stats_listening_time, formatLongDuration(stats.totalDurationSec, days = true)),
                     formatBytes(stats.totalSizeBytes, SizeStyle.Library),
-                    relativeTime(scan)?.let { "scan $it" },
+                    scanned,
                 ).joinToString(" · "),
                 color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall,
             )
@@ -186,7 +191,7 @@ private fun FormatsBar(stats: LibraryStats) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(formatColor(f.name, c.gold, c.lossless, lossy)))
                 Spacer(Modifier.width(5.dp))
                 Text(
-                    "${f.name} ${(f.count * 100 / total).coerceAtLeast(1)} %", color = c.soft,
+                    stringResource(R.string.settings_format_share, f.name, (f.count * 100 / total).coerceAtLeast(1)), color = c.soft,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp), maxLines = 1,
                 )
             }
@@ -215,8 +220,8 @@ internal fun ScrobbleCard() {
     // Échec du chargement : le dire et proposer de relancer, plutôt que « Non relié » et « Relier »
     val failed = loaded.state as? Load.Failed
     if (failed != null) Grouped {
-        SettingRow("Suivi d'écoute indisponible", failed.message, icon = Icons.Rounded.History) {
-            TextAction("Réessayer") { loaded.reload() }
+        SettingRow(stringResource(R.string.settings_scrobble_unavailable), failed.message, icon = Icons.Rounded.History) {
+            TextAction(stringResource(R.string.settings_retry)) { loaded.reload() }
         }
     } else Grouped {
         // Pendant le chargement, rien n'est encore dit de la liaison ni proposé
@@ -224,7 +229,7 @@ internal fun ScrobbleCard() {
         val lb = state?.listenbrainz
         ServiceRow(
             "ListenBrainz", "LB", Color(0xFFEB743B), lb,
-            notLinked = if (known) "Non relié · jeton de votre compte ListenBrainz" else "…",
+            notLinked = if (known) stringResource(R.string.settings_scrobble_lb_not_linked) else "…",
             onLink = if (known) ({ tokenDialog = true }) else null, onUnlink = { unlink = "ListenBrainz" },
         ) { on -> scope.launch { runCatching { app.repository.listenbrainzNowPlaying(on) }.onFailure { nav.toast(it.readable()) }; loaded.reload() } }
         Separator(start = 64.dp)
@@ -233,8 +238,8 @@ internal fun ScrobbleCard() {
             "Last.fm", "fm", Color(0xFFD51007), fm,
             notLinked = when {
                 !known -> "…"
-                state?.lastfmBuiltinKey == true -> "Non relié · autorisation sur le site de Last.fm"
-                else -> "Clé d'API Last.fm à poser depuis l'interface web"
+                state?.lastfmBuiltinKey == true -> stringResource(R.string.settings_scrobble_lastfm_not_linked)
+                else -> stringResource(R.string.settings_scrobble_lastfm_no_key)
             },
             onLink = if (state?.lastfmBuiltinKey == true) ({
                 scope.launch {
@@ -249,30 +254,30 @@ internal fun ScrobbleCard() {
             onUnlink = { unlink = "Last.fm" },
         ) { on -> scope.launch { runCatching { app.repository.lastfmNowPlaying(on) }.onFailure { nav.toast(it.readable()) }; loaded.reload() } }
     }
-    SettingsNote("Une écoute compte à la moitié du morceau ou après 4 minutes ; le serveur l'envoie aux services reliés.")
+    SettingsNote(stringResource(R.string.settings_scrobble_note))
 
     if (tokenDialog) {
         var token by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
         RmDialog(
-            "Relier ListenBrainz", onDismiss = { tokenDialog = false }, confirm = "Relier", busy = busy, confirmEnabled = token.isNotBlank(),
+            stringResource(R.string.settings_scrobble_lb_link_title), onDismiss = { tokenDialog = false }, confirm = stringResource(R.string.settings_link), busy = busy, confirmEnabled = token.isNotBlank(),
             onConfirm = {
                 busy = true
                 scope.launch {
                     runCatching { app.repository.listenbrainzConnect(token) }
-                        .onSuccess { tokenDialog = false; loaded.reload(); nav.toast("ListenBrainz relié") }
+                        .onSuccess { tokenDialog = false; loaded.reload(); nav.toast(str(R.string.settings_scrobble_lb_linked)) }
                         .onFailure { error = it.readable() }
                     busy = false
                 }
             },
         ) {
             Text(
-                "Collez le jeton de votre compte : listenbrainz.org, menu de votre profil, « Settings ».",
+                stringResource(R.string.settings_scrobble_lb_token_help),
                 color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(8.dp))
-            Field(token, { token = it; error = null }, "Jeton utilisateur", keyboard = KeyboardOptions(keyboardType = KeyboardType.Ascii))
+            Field(token, { token = it; error = null }, stringResource(R.string.settings_scrobble_lb_token), keyboard = KeyboardOptions(keyboardType = KeyboardType.Ascii))
             error?.let { Text(it, color = Rm.colors.danger, style = MaterialTheme.typography.bodySmall) }
         }
     }
@@ -283,18 +288,18 @@ internal fun ScrobbleCard() {
             repeat(90) {
                 delay(2000)
                 val name = catching { app.repository.lastfmFinish() }.getOrNull()
-                if (name != null) { lastfmWaiting = false; loaded.reload(); nav.toast("Last.fm relié : $name"); return@LaunchedEffect }
+                if (name != null) { lastfmWaiting = false; loaded.reload(); nav.toast(str(R.string.settings_scrobble_lastfm_linked, name)); return@LaunchedEffect }
             }
             // Délai dépassé : abandonner aussi la demande côté serveur (avant de fermer, qui annule cet effet)
             catching { app.repository.lastfmCancel() }
             lastfmWaiting = false
         }
         RmDialog(
-            "Autoriser sur Last.fm",
+            stringResource(R.string.settings_scrobble_lastfm_auth_title),
             onDismiss = { lastfmWaiting = false; scope.launch { catching { app.repository.lastfmCancel() } } },
         ) {
             Text(
-                "Autorisez RustMusic sur la page Last.fm qui vient de s'ouvrir, puis revenez ici : la liaison se fait toute seule.",
+                stringResource(R.string.settings_scrobble_lastfm_auth_text),
                 color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -302,7 +307,7 @@ internal fun ScrobbleCard() {
 
     unlink?.let { service ->
         RmDialog(
-            "Délier $service ?", onDismiss = { unlink = null }, confirm = "Délier", danger = true,
+            stringResource(R.string.settings_scrobble_unlink_title, service), onDismiss = { unlink = null }, confirm = stringResource(R.string.settings_unlink), danger = true,
             onConfirm = {
                 unlink = null
                 scope.launch {
@@ -312,7 +317,7 @@ internal fun ScrobbleCard() {
                 }
             },
         ) {
-            Text("Vos prochaines écoutes ne lui seront plus envoyées.", color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.settings_scrobble_unlink_text), color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -328,15 +333,18 @@ private fun ServiceRow(
         }
     }
     if (account == null) {
-        SettingRow(name, notLinked, leading = leading, onClick = onLink) { if (onLink != null) TextAction("Relier", onClick = onLink) }
+        SettingRow(name, notLinked, leading = leading, onClick = onLink) { if (onLink != null) TextAction(stringResource(R.string.settings_link), onClick = onLink) }
     } else {
         SettingRow(
             name,
-            listOfNotNull("Relié · ${account.userName}", account.pending.takeIf { it > 0 }?.let { "$it en attente" }).joinToString(" · "),
+            listOfNotNull(
+                stringResource(R.string.settings_scrobble_linked_as, account.userName),
+                account.pending.takeIf { it > 0 }?.let { plural(R.plurals.settings_scrobble_pending, it) },
+            ).joinToString(" · "),
             leading = leading,
-        ) { TextAction("Délier", color = Rm.colors.secondary, onClick = onUnlink) }
+        ) { TextAction(stringResource(R.string.settings_unlink), color = Rm.colors.secondary, onClick = onUnlink) }
         Row(Modifier.fillMaxWidth().padding(start = 64.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Annoncer le morceau en cours", color = Rm.colors.soft, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.settings_scrobble_now_playing), color = Rm.colors.soft, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             RmSwitch(account.nowPlaying, onNowPlaying)
         }
     }
@@ -360,8 +368,8 @@ internal fun SecurityCard() {
 
     Grouped {
         SettingRow(
-            "Appareils connectés",
-            if (list.isEmpty()) null else plural(list.size.toLong(), "appareil", "appareils"),
+            stringResource(R.string.settings_security_devices),
+            if (list.isEmpty()) null else plural(R.plurals.settings_devices_count, list.size),
             icon = Icons.Rounded.Devices, onClick = { open = !open },
         ) { Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Rm.colors.secondary, modifier = Modifier.rotate(turn)) }
         AnimatedVisibility(open) {
@@ -370,22 +378,22 @@ internal fun SecurityCard() {
             }
         }
         Separator(start = 52.dp)
-        SettingRow("Mot de passe", "Celui de votre compte RustMusic", icon = Icons.Rounded.Lock, onClick = { password = true }) {
-            TextAction("Modifier") { password = true }
+        SettingRow(stringResource(R.string.settings_security_password), stringResource(R.string.settings_security_password_subtitle), icon = Icons.Rounded.Lock, onClick = { password = true }) {
+            TextAction(stringResource(R.string.settings_edit)) { password = true }
         }
         Separator(start = 52.dp)
         val tf = (twoFactor.state as? Load.Ok)?.value
         SettingRow(
-            "Double authentification",
+            stringResource(R.string.settings_security_2fa),
             when {
                 tf == null -> null
-                tf.enabled -> "Activée · " + plural(tf.recoveryCodesLeft.toLong(), "code de secours", "codes de secours")
-                else -> "Désactivée · à activer depuis l'interface web"
+                tf.enabled -> stringResource(R.string.settings_security_2fa_on, plural(R.plurals.settings_recovery_codes, tf.recoveryCodesLeft))
+                else -> stringResource(R.string.settings_security_2fa_off)
             },
             icon = Icons.Rounded.Shield,
         ) {
             if (tf != null) FlatTag(
-                if (tf.enabled) "ACTIVÉE" else "DÉSACTIVÉE",
+                stringResource(if (tf.enabled) R.string.settings_tag_on else R.string.settings_tag_off),
                 if (tf.enabled) Rm.colors.lossless else Rm.colors.secondary,
                 if (tf.enabled) Rm.colors.losslessBg else Rm.colors.label.copy(alpha = 0.07f),
             )
@@ -394,28 +402,29 @@ internal fun SecurityCard() {
 
     revoke?.let { s ->
         RmDialog(
-            "Retirer cet appareil ?", onDismiss = { revoke = null }, confirm = "Retirer", danger = true,
+            stringResource(R.string.settings_device_remove_title), onDismiss = { revoke = null }, confirm = stringResource(R.string.settings_remove), danger = true,
             onConfirm = {
                 revoke = null
                 scope.launch {
-                    runCatching { app.repository.revokeSession(s.id) }.onSuccess { nav.toast("Appareil retiré") }.onFailure { nav.toast(it.readable()) }
+                    runCatching { app.repository.revokeSession(s.id) }.onSuccess { nav.toast(str(R.string.settings_device_removed)) }.onFailure { nav.toast(it.readable()) }
                     sessions.reload()
                 }
             },
         ) {
-            Text("« ${s.label()} » devra se reconnecter pour accéder à votre musique.", color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.settings_device_remove_text, s.label()), color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
         }
     }
 
     if (password) PasswordDialog(onDismiss = { password = false }) { current, next ->
         app.repository.changePassword(current, next)
         password = false
-        nav.toast("Mot de passe modifié")
+        nav.toast(str(R.string.settings_password_changed))
     }
 }
 
+@Composable
 private fun DeviceSession.label(): String =
-    clientName?.takeIf { it.isNotBlank() } ?: listOfNotNull(browser, os).joinToString(" · ").ifEmpty { "Appareil" }
+    clientName?.takeIf { it.isNotBlank() } ?: listOfNotNull(browser, os).joinToString(" · ").ifEmpty { stringResource(R.string.settings_device_fallback) }
 
 @Composable
 private fun DeviceRow(s: DeviceSession, onRevoke: () -> Unit) {
@@ -434,11 +443,11 @@ private fun DeviceRow(s: DeviceSession, onRevoke: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(s.label(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (s.current) "Cet appareil" else relativeTime(s.lastUsedAt)?.let { "Actif $it" } ?: "",
+                if (s.current) stringResource(R.string.settings_device_this) else relativeTime(s.lastUsedAt)?.let { stringResource(R.string.settings_device_active, it) } ?: "",
                 color = if (s.current) c.accentText else c.secondary, style = MaterialTheme.typography.bodySmall,
             )
         }
-        if (!s.current) TextAction("Retirer", color = c.danger, onClick = onRevoke)
+        if (!s.current) TextAction(stringResource(R.string.settings_remove), color = c.danger, onClick = onRevoke)
     }
 }
 
@@ -453,7 +462,7 @@ private fun PasswordDialog(onDismiss: () -> Unit, onSave: suspend (String, Strin
     var error by remember { mutableStateOf<String?>(null) }
     val mismatch = again.isNotEmpty() && again != next
     RmDialog(
-        "Changer le mot de passe", onDismiss = onDismiss, confirm = "Enregistrer", busy = busy,
+        stringResource(R.string.settings_password_title), onDismiss = onDismiss, confirm = stringResource(R.string.settings_save), busy = busy,
         confirmEnabled = current.isNotEmpty() && next.isNotEmpty() && next == again,
         onConfirm = {
             busy = true
@@ -463,10 +472,10 @@ private fun PasswordDialog(onDismiss: () -> Unit, onSave: suspend (String, Strin
             }
         },
     ) {
-        Field(current, { current = it; error = null }, "Mot de passe actuel", password = true)
-        Field(next, { next = it; error = null }, "Nouveau mot de passe", password = true)
-        Field(again, { again = it; error = null }, "Confirmation", password = true)
-        val message = error ?: if (mismatch) "Les deux mots de passe ne sont pas identiques." else null
+        Field(current, { current = it; error = null }, stringResource(R.string.settings_password_current), password = true)
+        Field(next, { next = it; error = null }, stringResource(R.string.settings_password_new), password = true)
+        Field(again, { again = it; error = null }, stringResource(R.string.settings_password_confirm), password = true)
+        val message = error ?: if (mismatch) stringResource(R.string.settings_password_mismatch) else null
         message?.let { Text(it, color = Rm.colors.danger, style = MaterialTheme.typography.bodySmall) }
     }
 }

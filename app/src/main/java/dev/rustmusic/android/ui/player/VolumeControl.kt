@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.ui.components.RmSlider
 import kotlin.math.roundToInt
@@ -98,10 +100,11 @@ private fun VolumeRow(level: Int, max: Int, onSet: (Int) -> Unit, modifier: Modi
     }
 
     val fraction = level.toFloat() / max
+    val volumeLabel = stringResource(R.string.player_volume)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(36.dp).clip(CircleShape)
-                .clickable(onClickLabel = if (level == 0) "Rétablir le son" else "Couper le son", role = Role.Button) {
+                .clickable(onClickLabel = stringResource(if (level == 0) R.string.player_unmute else R.string.player_mute), role = Role.Button) {
                     if (level == 0) set(beforeMute.takeIf { it > 0 } ?: (max / 3).coerceAtLeast(1))
                     else { beforeMute = level; set(0) }
                 },
@@ -120,7 +123,7 @@ private fun VolumeRow(level: Int, max: Int, onSet: (Int) -> Unit, modifier: Modi
         RmSlider(
             { fraction },
             semantics = {
-                contentDescription = "Volume"
+                contentDescription = volumeLabel
                 progressBarRangeInfo = ProgressBarRangeInfo(level.toFloat(), 0f..max.toFloat(), steps = (max - 1).coerceAtLeast(0))
                 setProgress { v -> set(v.roundToInt()); true }
             },

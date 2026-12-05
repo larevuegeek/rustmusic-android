@@ -47,12 +47,14 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.ui.components.Artwork
 import dev.rustmusic.android.ui.components.Glyphs
@@ -112,17 +114,17 @@ internal fun ShortcutGrid(
     Column(modifier.padding(end = 13.dp, bottom = 4.dp)) {
         AnimatedVisibility(editing, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Row(Modifier.fillMaxWidth().padding(end = 7.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Touchez − pour masquer", color = c.secondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.browse_home_shortcuts_hint), color = c.secondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 if (hiddenCount > 0) {
                     Text(
-                        "Réafficher ($hiddenCount)", color = c.accentText, style = MaterialTheme.typography.labelLarge,
+                        stringResource(R.string.browse_home_shortcuts_restore, hiddenCount), color = c.accentText, style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.clip(CircleShape).clickable(onClick = onRestore).padding(horizontal = 10.dp, vertical = 6.dp),
                     )
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(
                     "OK", color = c.onAccent, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.clip(CircleShape).background(c.accent).clickable(onClickLabel = "Terminer") { onEdit(false) }
+                    modifier = Modifier.clip(CircleShape).background(c.accent).clickable(onClickLabel = stringResource(R.string.browse_home_shortcuts_done)) { onEdit(false) }
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                 )
             }
@@ -149,7 +151,7 @@ internal fun ShortcutGrid(
                         .border(1.dp, if (c.isDark) Color.White.copy(alpha = 0.07f) else Color.Black.copy(alpha = 0.05f), shape)
                         .combinedClickable(
                             onClick = { if (editing) onEdit(false) else s.open() },
-                            onLongClickLabel = "Modifier les raccourcis",
+                            onLongClickLabel = stringResource(R.string.browse_home_shortcuts_edit),
                             onLongClick = { if (!editing) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onEdit(true) } },
                         )
                         .padding(start = 8.dp, end = 12.dp),
@@ -185,7 +187,7 @@ internal fun ShortcutGrid(
                 }
                 // Pastille « − », à cheval sur le coin supérieur droit ; la zone de toucher
                 // (34 dp) déborde vers la tuile, jamais hors de la case
-                if (badge > 0.01f) HideBadge(badge, Modifier.align(Alignment.TopEnd), "Masquer ${s.title}") {
+                if (badge > 0.01f) HideBadge(badge, Modifier.align(Alignment.TopEnd), stringResource(R.string.browse_home_shortcut_hide, s.title)) {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onHide(s)
                 }

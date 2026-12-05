@@ -20,9 +20,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.MixEditorRoute
 import dev.rustmusic.android.ui.MixRoute
@@ -51,14 +55,14 @@ fun LikedScreen() {
     }
     val accent = Rm.colors.accent
     TrackCollection(
-        title = "Titres aimés",
+        title = stringResource(R.string.browse_liked_title),
         loaded = filtered,
-        kind = "Collection",
+        kind = stringResource(R.string.browse_liked_kind),
         color = accent,
-        emptyTitle = "Aucun titre aimé",
-        emptyMessage = "Touchez le cœur d'un titre pour le retrouver ici.",
+        emptyTitle = stringResource(R.string.browse_liked_empty_title),
+        emptyMessage = stringResource(R.string.browse_liked_empty_message),
         emptyIcon = Glyphs.Liked,
-        orderLabel = "Date d'ajout",
+        orderLabel = stringResource(R.string.browse_liked_order),
     ) { m, _ ->
         Box(m.background(Brush.linearGradient(listOf(lerp(accent, Color.White, 0.08f), lerp(accent, Color.Black, 0.45f)))), contentAlignment = Alignment.Center) {
             Icon(Glyphs.Liked, null, tint = Color.White, modifier = Modifier.size(88.dp))
@@ -85,30 +89,32 @@ fun MixScreen(route: MixRoute) {
         title = route.title,
         loaded = loaded,
         kind = when (route.kind) {
-            "genre" -> "Mix · genre"
-            "decennie" -> "Mix · décennie"
-            "perso" -> "Votre mix"
+            "genre" -> stringResource(R.string.browse_mix_kind_genre)
+            "decennie" -> stringResource(R.string.browse_mix_kind_decade)
+            "perso" -> stringResource(R.string.browse_mix_kind_custom)
             else -> "Mix"
         },
         description = when {
-            // « 160 titres · 7 artistes » ferait doublon avec le compte du tirage
-            route.kind == "genre" -> Regex("""(\d+) artistes?""").find(route.subtitle)?.groupValues?.get(1)?.let { "Tiré parmi $it artistes, renouvelé chaque jour" }
+            // « 160 titres · 7 artistes » ferait doublon avec le compte du tirage : seul le nombre
+            // d'artistes (second morceau du sous-titre, quelle que soit sa langue) est repris
+            route.kind == "genre" -> route.subtitle.split(" · ").getOrNull(1)?.filter { it.isDigit() }?.toLongOrNull()
+                ?.let { plural(R.plurals.browse_mix_drawn_from, it) }
             else -> route.subtitle
-        }?.ifBlank { null } ?: "Renouvelé chaque jour",
+        }?.ifBlank { null } ?: stringResource(R.string.browse_mix_renewed),
         color = color,
-        emptyTitle = "Mix vide",
-        emptyMessage = "Pas assez de titres pour ce mix.",
+        emptyTitle = stringResource(R.string.browse_mix_empty_title),
+        emptyMessage = stringResource(R.string.browse_mix_empty_message),
         emptyIcon = Icons.Rounded.Shuffle,
-        orderLabel = "Ordre du mix",
-        actions = { TopActions(onMore = { menu = true }, moreLabel = "Actions du mix") },
+        orderLabel = stringResource(R.string.browse_mix_order),
+        actions = { TopActions(onMore = { menu = true }, moreLabel = stringResource(R.string.browse_mix_actions)) },
     ) { m, list -> ListArt(m, list, color, Icons.Rounded.Shuffle, route.title) }
 
     if (menu) {
         MixMenuSheet(
             route.title, null, tracks,
-            onRedraw = { round++; nav.toast("Nouveau tirage") },
+            onRedraw = { round++; nav.toast(str(R.string.browse_mix_redrawn)) },
             onEdit = route.playlist?.let { id -> { nav.open(MixEditorRoute(id)) } },
-            onDelete = route.playlist?.let { id -> { app.repository.deletePlaylist(id); nav.toast("Mix supprimé"); nav.back() } },
+            onDelete = route.playlist?.let { id -> { app.repository.deletePlaylist(id); nav.toast(str(R.string.browse_mix_deleted)); nav.back() } },
             onDismiss = { menu = false },
         )
     }

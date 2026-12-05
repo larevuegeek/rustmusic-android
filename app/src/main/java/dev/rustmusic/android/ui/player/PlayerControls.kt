@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.playback.RepeatMode
 import dev.rustmusic.android.ui.components.QualityBadge
@@ -95,11 +97,12 @@ internal fun Scrubber() {
         }
     }
 
+    val positionLabel = stringResource(R.string.player_position)
     Column(Modifier.fillMaxWidth()) {
         RmSlider(
             fraction,
             semantics = {
-                contentDescription = "Position dans le morceau"
+                contentDescription = positionLabel
                 if (known) {
                     progressBarRangeInfo = ProgressBarRangeInfo(position.value / 1000f, 0f..duration / 1000f)
                     setProgress { seconds -> player.seekTo((seconds * 1000).toLong()); true }
@@ -160,8 +163,8 @@ private fun Controls(playing: Boolean, buffering: Boolean, hasNext: Boolean, shu
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ModeButton(Icons.Rounded.Shuffle, if (shuffle) "Désactiver la lecture aléatoire" else "Lecture aléatoire", shuffle, accent) { player.toggleShuffle() }
-        ControlButton(Icons.Rounded.SkipPrevious, "Précédent", 40.dp) { player.previous() }
+        ModeButton(Icons.Rounded.Shuffle, stringResource(if (shuffle) R.string.player_shuffle_off else R.string.player_shuffle), shuffle, accent) { player.toggleShuffle() }
+        ControlButton(Icons.Rounded.SkipPrevious, stringResource(R.string.player_previous), 40.dp) { player.previous() }
         // Lecture : disque clair, icône sombre
         PlayPauseDisc(
             playing, buffering, iconSize = 40.dp, spinnerSize = 30.dp, spinnerStroke = 2.5.dp,
@@ -172,17 +175,18 @@ private fun Controls(playing: Boolean, buffering: Boolean, hasNext: Boolean, shu
                 .clip(CircleShape)
                 .background(OnPlayer),
         )
-        ControlButton(Icons.Rounded.SkipNext, "Suivant", 40.dp, enabled = hasNext) { player.next() }
+        ControlButton(Icons.Rounded.SkipNext, stringResource(R.string.player_next), 40.dp, enabled = hasNext) { player.next() }
         ModeButton(
             if (repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-            when (repeat) { RepeatMode.OFF -> "Répéter"; RepeatMode.ALL -> "Répéter le titre"; RepeatMode.ONE -> "Ne plus répéter" },
+            stringResource(when (repeat) { RepeatMode.OFF -> R.string.player_repeat; RepeatMode.ALL -> R.string.player_repeat_one; RepeatMode.ONE -> R.string.player_repeat_off }),
             repeat != RepeatMode.OFF, accent,
         ) { player.cycleRepeat() }
     }
 }
 
 /** Ce que fait le bouton de lecture : « Pause » pendant la lecture, « Lecture » sinon. */
-internal fun playLabel(playing: Boolean) = if (playing) "Pause" else "Lecture"
+@Composable
+internal fun playLabel(playing: Boolean) = stringResource(if (playing) R.string.player_pause else R.string.player_play)
 
 /**
  * Le contenu du disque de lecture : l'icône lecture/pause en [NightInk], ou un indicateur pendant le

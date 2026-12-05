@@ -1,10 +1,18 @@
 package dev.rustmusic.android.ui.components
 
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
 
 class FormatTest {
+
+    // Les formats suivent la langue de l'app : ces tests vérifient le français (langue par défaut)
+    private lateinit var locale: Locale
+    @Before fun french() { locale = Locale.getDefault(); Locale.setDefault(Locale.FRANCE) }
+    @After fun restore() = Locale.setDefault(locale)
 
     @Test fun `le temps s'affiche en minutes et secondes`() {
         assertEquals("0:00", formatTime(0.0))
@@ -35,14 +43,6 @@ class FormatTest {
         assertEquals("É", firstGrapheme("  élise")?.uppercase())
         assertEquals(null, firstGrapheme("   "))
         assertEquals(null, firstGrapheme(null))
-    }
-
-    @Test fun `le pluriel s'accorde et groupe les milliers`() {
-        assertEquals("0 titre", plural(0, "titre", "titres"))
-        assertEquals("1 titre", plural(1, "titre", "titres"))
-        assertEquals("2 titres", plural(2, "titre", "titres"))
-        assertEquals("10 638 titres", plural(10_638, "titre", "titres"))
-        assertEquals("1 234 567 albums", plural(1_234_567, "album", "albums"))
     }
 
     @Test fun `la duree compacte et la duree en jours`() {
@@ -104,5 +104,13 @@ class FormatTest {
 
     private companion object {
         const val MB = 1024L * 1024
+    }
+
+    @Test fun `en anglais, separateurs et unites a l'anglaise`() {
+        Locale.setDefault(Locale.US)
+        assertEquals("1,234,567", formatCount(1_234_567))
+        assertEquals("44.1", decimal(44.1))
+        assertEquals("3 d 4 h", formatLongDuration(76 * 3600.0 + 30 * 60, days = true))
+        assertEquals("312 MB", formatBytes(312_000_000))
     }
 }

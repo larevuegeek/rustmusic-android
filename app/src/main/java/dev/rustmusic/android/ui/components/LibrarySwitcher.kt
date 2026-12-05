@@ -22,9 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
+import dev.rustmusic.android.plural
 import dev.rustmusic.android.ui.theme.Rm
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -43,7 +46,6 @@ fun LibrarySwitcher(modifier: Modifier = Modifier) {
     if (libs.isEmpty()) return
     val active = libs.firstOrNull { it.id == libraryId } ?: libs.firstOrNull { it.isDefault } ?: libs.first()
     var menu by remember { mutableStateOf(false) }
-    val count = formatCount(active.totalTracks)
 
     Box(modifier) {
         Row(
@@ -54,13 +56,13 @@ fun LibrarySwitcher(modifier: Modifier = Modifier) {
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${active.name} · $count titres", color = Rm.colors.secondary, style = MaterialTheme.typography.labelMedium)
-            if (libs.size > 1) Icon(Icons.Rounded.ExpandMore, "Changer de bibliothèque", tint = Rm.colors.secondary, modifier = Modifier.size(18.dp))
+            Text("${active.name} · ${plural(R.plurals.comp_tracks, active.totalTracks)}", color = Rm.colors.secondary, style = MaterialTheme.typography.labelMedium)
+            if (libs.size > 1) Icon(Icons.Rounded.ExpandMore, stringResource(R.string.comp_change_library), tint = Rm.colors.secondary, modifier = Modifier.size(18.dp))
         }
         ChoiceMenu(
-            menu, "Bibliothèque", libs.map { it.name }, libs.indexOf(active),
+            menu, stringResource(R.string.comp_library), libs.map { it.name }, libs.indexOf(active),
             onDismiss = { menu = false },
-            subtitles = libs.map { "${formatCount(it.totalTracks)} titres · ${formatCount(it.totalAlbums)} albums" },
+            subtitles = libs.map { "${plural(R.plurals.comp_tracks, it.totalTracks)} · ${plural(R.plurals.comp_albums, it.totalAlbums)}" },
             width = 260.dp, offsetY = 34.dp,
         ) { i ->
             menu = false

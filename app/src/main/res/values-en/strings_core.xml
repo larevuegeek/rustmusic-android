@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes de la zone « core » : données, lecture, Android Auto, widget, barre d'onglets, thème. -->
+<resources>
+
+    <!-- Erreurs (réseau, API) -->
+    <string name="core_error_server">Server error</string>
+    <string name="core_error_session_expired">Session expired, please sign in again</string>
+    <string name="core_error_forbidden">Access denied</string>
+    <string name="core_error_not_found">Not found</string>
+    <string name="core_error_busy">Server busy, try again in a moment</string>
+    <string name="core_error_server_code">Server error (%1$d)</string>
+    <string name="core_error_unreachable">Server unreachable. Check your connection.</string>
+    <string name="core_error_unexpected">Unexpected error</string>
+    <string name="core_error_request_refused">Request refused</string>
+    <string name="core_error_empty_response">Empty response</string>
+    <string name="core_error_invalid_address">Invalid address</string>
+    <string name="core_error_no_library">No library on this profile</string>
+    <string name="core_error_mix_refused">Mix refused</string>
+    <string name="core_error_track_not_in_playlist">Track not found in the playlist</string>
+    <string name="core_error_delete_refused">Deletion refused</string>
+
+    <!-- Lecture : erreurs du lecteur et de l'appareil du réseau -->
+    <string name="core_playback_offline_stopped">Offline: playback stopped</string>
+    <string name="core_playback_failed_stopped">Playback failed: playback stopped</string>
+    <string name="core_playback_offline_skip">Offline: skipping to the next track already played</string>
+    <string name="core_playback_offline_none_cached">Offline: none of the next tracks is stored on the phone</string>
+    <string name="core_playback_refused">The server refused this track</string>
+    <string name="core_playback_unsupported">Format not supported by this phone</string>
+    <string name="core_playback_failed">Playback failed</string>
+    <string name="core_remote_unavailable_on">Not available while playing on %1$s</string>
+    <string name="core_remote_unavailable">Not available while playing on a network device</string>
+
+    <!-- Qualité d'écoute (réglages) -->
+    <string name="core_quality_lossless">Lossless</string>
+    <string name="core_quality_lossless_detail">Original file, or FLAC if the format can\'t be played</string>
+    <string name="core_quality_high">High quality</string>
+    <string name="core_quality_high_detail">AAC 320 kbps</string>
+    <string name="core_quality_efficient">Data saver</string>
+    <string name="core_quality_efficient_detail">AAC 160 kbps</string>
+
+    <!-- Normalisation du volume (ReplayGain) -->
+    <string name="core_normalization_off">Off</string>
+    <string name="core_normalization_off_detail">Each file\'s original volume</string>
+    <string name="core_normalization_track">Per track</string>
+    <string name="core_normalization_track_detail">Every track at the same level: ideal for shuffle</string>
+    <string name="core_normalization_album">Per album</string>
+    <string name="core_normalization_album_detail">Keeps the intended differences between an album\'s tracks</string>
+
+    <!-- Onglets (barre du bas, Android Auto) et leur description dans les réglages -->
+    <string name="core_tab_home">Listen</string>
+    <string name="core_tab_home_detail">Resume, shortcuts, new arrivals</string>
+    <string name="core_tab_mixes">Mixes</string>
+    <string name="core_tab_mixes_detail">Daily mixes, genres, decades</string>
+    <string name="core_tab_library">Library</string>
+    <string name="core_tab_library_detail">All sections</string>
+    <string name="core_tab_search">Search</string>
+    <string name="core_tab_search_detail">Tracks, albums, artists</string>
+    <string name="core_tab_albums">Albums</string>
+    <string name="core_tab_artists">Artists</string>
+    <string name="core_tab_songs">Tracks</string>
+    <string name="core_tab_playlists">Playlists</string>
+    <string name="core_tab_playlists_detail">With your liked tracks</string>
+    <string name="core_tab_genres">Genres</string>
+    <string name="core_tab_folders">Folders</string>
+    <string name="core_tab_folders_detail">Browse by folder</string>
+    <string name="core_tab_section_detail">Library section</string>
+
+    <!-- Android Auto -->
+    <string name="core_auto_recently_added">Recently added</string>
+    <string name="core_auto_resume">Continue listening</string>
+    <string name="core_auto_recently_played">Recently played</string>
+    <string name="core_auto_for_you">For you</string>
+    <string name="core_auto_your_mix">Your mix</string>
+    <string name="core_auto_your_mixes">Your mixes</string>
+    <string name="core_auto_by_genre">By genre</string>
+    <string name="core_auto_decades">Through the decades</string>
+    <string name="core_auto_liked">Liked tracks</string>
+    <string name="core_auto_liked_subtitle">Your favorites</string>
+
+    <!-- Mix (accueil, onglet Mix, Android Auto) -->
+    <string name="core_mix_forgotten_title">Rediscover</string>
+    <string name="core_mix_forgotten_subtitle">Tracks you haven\'t played in a long time</string>
+    <string name="core_mix_forgotten_tag">FORGOTTEN</string>
+    <string name="core_mix_hires_subtitle">Studio quality, 24-bit and up</string>
+    <string name="core_mix_hires_tag">24-BIT +</string>
+    <string name="core_mix_shuffle_title">Shuffle</string>
+    <string name="core_mix_shuffle_subtitle">Your whole library, shuffled</string>
+    <string name="core_mix_shuffle_tag">RANDOM</string>
+    <string name="core_mix_genre_tag">GENRE</string>
+    <string name="core_mix_daily_subtitle">Daily mix · %1$s</string>
+    <string name="core_mix_decade_title">The %1$ss</string>
+
+    <!-- Connexion au réseau (pastille au-dessus du mini-lecteur) -->
+    <string name="core_retry">Retry</string>
+    <string name="core_reach_offline">Offline · tracks already played</string>
+    <string name="core_reach_server_down">Server unreachable · retrying…</string>
+    <string name="core_already_signed_in">Already signed in: sign out to pair another account.</string>
+
+    <!-- Widget « En lecture » -->
+    <string name="core_widget_play">Play</string>
+    <string name="core_widget_pause">Pause</string>
+    <string name="core_widget_previous">Previous</string>
+    <string name="core_widget_next">Next</string>
+
+    <!-- Apparence : couleurs d'accent et thème -->
+    <string name="core_accent_green">Green</string>
+    <string name="core_accent_teal">Teal</string>
+    <string name="core_accent_cyan">Cyan</string>
+    <string name="core_accent_blue">Blue</string>
+    <string name="core_accent_indigo">Indigo</string>
+    <string name="core_accent_purple">Purple</string>
+    <string name="core_accent_pink">Pink</string>
+    <string name="core_accent_red">Red</string>
+    <string name="core_accent_orange">Orange</string>
+    <string name="core_accent_amber">Amber</string>
+    <string name="core_theme_dark">Dark</string>
+    <string name="core_theme_light">Light</string>
+    <string name="core_theme_system">System</string>
+
+    <!-- Nombres : %1$s est le nombre déjà formaté (groupé par milliers) -->
+    <plurals name="core_albums">
+        <item quantity="one">%1$s album</item>
+        <item quantity="other">%1$s albums</item>
+    </plurals>
+    <plurals name="core_tracks">
+        <item quantity="one">%1$s track</item>
+        <item quantity="other">%1$s tracks</item>
+    </plurals>
+    <plurals name="core_artists">
+        <item quantity="one">%1$s artist</item>
+        <item quantity="other">%1$s artists</item>
+    </plurals>
+    <plurals name="core_mix_decade_subtitle">
+        <item quantity="one">%1$s album from %2$d to %3$d</item>
+        <item quantity="other">%1$s albums from %2$d to %3$d</item>
+    </plurals>
+</resources>

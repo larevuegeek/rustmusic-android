@@ -34,14 +34,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Playlist
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.AlbumRoute
 import dev.rustmusic.android.ui.ArtistRoute
 import dev.rustmusic.android.ui.LocalNavigator
@@ -76,17 +80,17 @@ fun TrackMenuSheet(track: Track, onRemove: (() -> Unit)? = null, onDismiss: () -
 
             if (!pickPlaylist) {
                 Grouped {
-                    MenuRow("Lire ensuite", Icons.Rounded.SubdirectoryArrowRight) {
-                        app.player.playNext(track); close { nav.toast("Lu ensuite") }
+                    MenuRow(stringResource(R.string.comp_play_next), Icons.Rounded.SubdirectoryArrowRight) {
+                        app.player.playNext(track); close { nav.toast(str(R.string.comp_played_next)) }
                     }
                     Separator(start = 52.dp)
-                    MenuRow("Ajouter à la file d'attente", Icons.AutoMirrored.Rounded.QueueMusic) {
-                        app.player.addToQueue(listOf(track)); close { nav.toast("Ajouté à la file d'attente") }
+                    MenuRow(stringResource(R.string.comp_add_to_queue), Icons.AutoMirrored.Rounded.QueueMusic) {
+                        app.player.addToQueue(listOf(track)); close { nav.toast(str(R.string.comp_added_to_queue)) }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
                 Grouped {
-                    MenuRow(if (isLiked) "Retirer des favoris" else "J'aime", if (isLiked) Glyphs.Liked else Glyphs.Like) {
+                    MenuRow(stringResource(if (isLiked) R.string.comp_unlike else R.string.comp_like), if (isLiked) Glyphs.Liked else Glyphs.Like) {
                         // Hors de la feuille : elle se ferme aussitôt, et son annulation défairait le j'aime
                         app.scope.launch {
                             catching { app.repository.setLiked(track, !isLiked) }
@@ -95,18 +99,18 @@ fun TrackMenuSheet(track: Track, onRemove: (() -> Unit)? = null, onDismiss: () -
                         close()
                     }
                     Separator(start = 52.dp)
-                    MenuRow("Ajouter à une playlist…", Icons.AutoMirrored.Rounded.PlaylistAdd) { pickPlaylist = true }
+                    MenuRow(stringResource(R.string.comp_add_to_playlist_more), Icons.AutoMirrored.Rounded.PlaylistAdd) { pickPlaylist = true }
                 }
                 Spacer(Modifier.height(12.dp))
                 Grouped {
                     if (track.albumId != null && track.libraryId != null) {
-                        MenuRow("Voir l'album", Icons.Rounded.Album) {
+                        MenuRow(stringResource(R.string.comp_view_album), Icons.Rounded.Album) {
                             close { nav.open(AlbumRoute(track.libraryId, track.albumId)) }
                         }
                         Separator(start = 52.dp)
                     }
                     if (track.artistId != null && track.libraryId != null) {
-                        MenuRow("Voir l'artiste", Icons.Rounded.Person) {
+                        MenuRow(stringResource(R.string.comp_view_artist), Icons.Rounded.Person) {
                             close { nav.open(ArtistRoute(track.libraryId, track.artistId)) }
                         }
                     }
@@ -114,7 +118,7 @@ fun TrackMenuSheet(track: Track, onRemove: (() -> Unit)? = null, onDismiss: () -
                 if (onRemove != null) {
                     Spacer(Modifier.height(12.dp))
                     Grouped {
-                        MenuRow("Retirer de la playlist", Icons.Rounded.RemoveCircleOutline, tint = Rm.colors.danger) { close { onRemove() } }
+                        MenuRow(stringResource(R.string.comp_remove_from_playlist), Icons.Rounded.RemoveCircleOutline, tint = Rm.colors.danger) { close { onRemove() } }
                     }
                 }
             } else {
@@ -141,13 +145,13 @@ fun PlaylistPicker(tracks: List<Track>, onDone: (String?) -> Unit) {
 
     fun add(p: Playlist) = scope.launch {
         runCatching { app.repository.addToPlaylist(p.id, tracks) }
-            .onSuccess { onDone("Ajouté à « ${p.name} »") }
+            .onSuccess { onDone(str(R.string.comp_added_to_playlist, p.name)) }
             .onFailure { onDone(it.readable()) }
     }
 
-    Text("Ajouter à une playlist", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, bottom = 8.dp))
+    Text(stringResource(R.string.comp_add_to_playlist), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, bottom = 8.dp))
     Grouped {
-        MenuRow("Nouvelle playlist…", Icons.Rounded.Add) { creating = true }
+        MenuRow(stringResource(R.string.comp_new_playlist_more), Icons.Rounded.Add) { creating = true }
     }
     Spacer(Modifier.height(12.dp))
     when {
@@ -164,7 +168,7 @@ fun PlaylistPicker(tracks: List<Track>, onDone: (String?) -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(p.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                        Text(if (p.trackCount == 0L) "Vide" else plural(p.trackCount, "morceau", "morceaux"), color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall)
+                        Text(if (p.trackCount == 0L) stringResource(R.string.comp_playlist_empty) else plural(R.plurals.comp_songs, p.trackCount), color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -178,9 +182,9 @@ fun PlaylistPicker(tracks: List<Track>, onDone: (String?) -> Unit) {
                 runCatching {
                     val id = app.repository.createPlaylist(name)
                         ?: app.repository.playlists().lastOrNull { it.name == name }?.id
-                        ?: error("Playlist introuvable")
+                        ?: error(str(R.string.comp_playlist_not_found))
                     app.repository.addToPlaylist(id, tracks)
-                }.onSuccess { onDone("Ajouté à « $name »") }.onFailure { onDone(it.readable()) }
+                }.onSuccess { onDone(str(R.string.comp_added_to_playlist, name)) }.onFailure { onDone(it.readable()) }
             }
         }
     }
@@ -191,9 +195,9 @@ fun PlaylistPicker(tracks: List<Track>, onDone: (String?) -> Unit) {
 fun NewPlaylistDialog(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
     var name by remember { mutableStateOf("") }
     RmDialog(
-        "Nouvelle playlist", onDismiss = onDismiss, confirm = "Créer",
+        stringResource(R.string.comp_new_playlist), onDismiss = onDismiss, confirm = stringResource(R.string.comp_create),
         confirmEnabled = name.trim().length >= 2, onConfirm = { onCreate(name.trim()) },
     ) {
-        Field(name, { name = it }, "Titre")
+        Field(name, { name = it }, stringResource(R.string.comp_new_playlist_name))
     }
 }

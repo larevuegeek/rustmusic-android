@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.RecentFile
 import dev.rustmusic.android.ui.components.Artwork
@@ -76,7 +78,7 @@ internal fun ResumeHero(last: RecentFile, modifier: Modifier, wide: Boolean, onR
     BlurredCard(
         last.thumbnailPath, seed, onResume,
         modifier.then(if (wide) Modifier.height(212.dp) else Modifier),
-        onClickLabel = "Reprendre la lecture",
+        onClickLabel = stringResource(R.string.browse_home_resume_label),
         // En grand, le voile est plus dense : le texte y passe sur les parties claires de la pochette
         veil = if (wide) listOf(Color(0x8C0A0C0B), Color(0xB30A0C0B), Color(0xD90A0C0B)) else BlurredCardVeil,
     ) {
@@ -84,7 +86,7 @@ internal fun ResumeHero(last: RecentFile, modifier: Modifier, wide: Boolean, onR
         else Column(Modifier.padding(16.dp)) {
             BlurredCardHead(
                 art = { m -> Artwork(last.thumbnailPath, seed, m.coverShadow(RoundedCornerShape(14.dp), 16.dp), RoundedCornerShape(14.dp)) },
-                kicker = { Overline("REPRENDRE L'ÉCOUTE", letterSpacing = 0.16.em) },
+                kicker = { Overline(stringResource(R.string.browse_home_resume_kicker), letterSpacing = 0.16.em) },
                 title = title,
                 subtitle = listOfNotNull(last.artist, last.album).joinToString(" · "),
             )
@@ -97,7 +99,7 @@ internal fun ResumeHero(last: RecentFile, modifier: Modifier, wide: Boolean, onR
                 Text(formatTime(duration), color = Color.White.copy(alpha = 0.7f), style = MonoStyle.copy(fontSize = 11.sp))
             }
             Spacer(Modifier.height(14.dp))
-            BlurredCardButton("Reprendre", "Reprendre la lecture", onResume)
+            BlurredCardButton(stringResource(R.string.browse_home_resume), stringResource(R.string.browse_home_resume_label), onResume)
         }
     }
 }
@@ -116,7 +118,7 @@ private fun WideResume(last: RecentFile, title: String, position: () -> Double, 
         )
         Spacer(Modifier.width(22.dp))
         Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp)) {
-            Overline("REPRENDRE L'ÉCOUTE", color = Color.White.copy(alpha = 0.62f), letterSpacing = 0.16.em)
+            Overline(stringResource(R.string.browse_home_resume_kicker), color = Color.White.copy(alpha = 0.62f), letterSpacing = 0.16.em)
             Spacer(Modifier.height(8.dp))
             Text(
                 title, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -129,7 +131,7 @@ private fun WideResume(last: RecentFile, title: String, position: () -> Double, 
             )
             Spacer(Modifier.weight(1f))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BlurredCardButton("Reprendre", "Reprendre la lecture", onResume)
+                BlurredCardButton(stringResource(R.string.browse_home_resume), stringResource(R.string.browse_home_resume_label), onResume)
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
                     WideTime(position, duration)

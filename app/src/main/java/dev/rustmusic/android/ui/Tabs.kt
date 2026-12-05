@@ -1,5 +1,6 @@
 package dev.rustmusic.android.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
@@ -12,20 +13,25 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.ui.graphics.vector.ImageVector
+import dev.rustmusic.android.R
+import dev.rustmusic.android.str
 
 /** Les onglets possibles de la barre du bas : nom, icône, page de départ et description (réglages). */
-enum class Tab(val label: String, val icon: ImageVector, val root: Any, val detail: String) {
-    Home("Écouter", Icons.Rounded.Home, HomeRoute, "Reprise, raccourcis, nouveautés"),
-    Mixes("Mix", Icons.Rounded.Album, MixesRoute, "Mix du jour, genres, décennies"),
-    Library("Bibliothèque", Icons.Rounded.LibraryMusic, LibraryRoute, "Toutes les sections"),
-    Search("Rechercher", Icons.Rounded.Search, SearchRoute, "Titres, albums, artistes"),
-    Albums("Albums", Icons.Rounded.GridView, SectionRoute("Albums"), "Section de la bibliothèque"),
-    Artists("Artistes", Icons.Rounded.Person, SectionRoute("Artists"), "Section de la bibliothèque"),
-    Songs("Morceaux", Icons.Rounded.MusicNote, SectionRoute("Songs"), "Section de la bibliothèque"),
-    Playlists("Playlists", Icons.AutoMirrored.Rounded.QueueMusic, SectionRoute("Playlists"), "Avec les titres aimés"),
-    Genres("Genres", Icons.Rounded.Category, SectionRoute("Genres"), "Section de la bibliothèque"),
-    Folders("Dossiers", Icons.Rounded.Folder, SectionRoute("Folders"), "Navigation dans les dossiers"),
+enum class Tab(@StringRes val labelRes: Int, val icon: ImageVector, val root: Any, @StringRes val detailRes: Int) {
+    Home(R.string.core_tab_home, Icons.Rounded.Home, HomeRoute, R.string.core_tab_home_detail),
+    Mixes(R.string.core_tab_mixes, Icons.Rounded.Album, MixesRoute, R.string.core_tab_mixes_detail),
+    Library(R.string.core_tab_library, Icons.Rounded.LibraryMusic, LibraryRoute, R.string.core_tab_library_detail),
+    Search(R.string.core_tab_search, Icons.Rounded.Search, SearchRoute, R.string.core_tab_search_detail),
+    Albums(R.string.core_tab_albums, Icons.Rounded.GridView, SectionRoute("Albums"), R.string.core_tab_section_detail),
+    Artists(R.string.core_tab_artists, Icons.Rounded.Person, SectionRoute("Artists"), R.string.core_tab_section_detail),
+    Songs(R.string.core_tab_songs, Icons.Rounded.MusicNote, SectionRoute("Songs"), R.string.core_tab_section_detail),
+    Playlists(R.string.core_tab_playlists, Icons.AutoMirrored.Rounded.QueueMusic, SectionRoute("Playlists"), R.string.core_tab_playlists_detail),
+    Genres(R.string.core_tab_genres, Icons.Rounded.Category, SectionRoute("Genres"), R.string.core_tab_section_detail),
+    Folders(R.string.core_tab_folders, Icons.Rounded.Folder, SectionRoute("Folders"), R.string.core_tab_folders_detail),
     ;
+
+    val label: String get() = str(labelRes)
+    val detail: String get() = str(detailRes)
 
     companion object {
         val Default = listOf(Home, Mixes, Library, Search)

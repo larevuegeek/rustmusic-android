@@ -20,10 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.components.Field
 import dev.rustmusic.android.ui.theme.Rm
 
@@ -37,25 +39,28 @@ internal fun LoginStep(step: Step.Login, state: OnboardingState, vm: OnboardingV
     val submit = { if (canSubmit) vm.login(login, password) }
 
     Logo()
-    Title("Connexion", "Identifiez-vous avec votre compte pour retrouver votre bibliothèque.", eyebrow = "Votre compte")
+    Title(
+        stringResource(R.string.onboard_login_title), stringResource(R.string.onboard_login_subtitle),
+        eyebrow = stringResource(R.string.onboard_login_eyebrow),
+    )
 
     PremiumCard(Modifier.rise(3)) {
         ServerChip(step.name, step.url, onChange = { vm.go(Step.Server) })
         Spacer(Modifier.height(14.dp))
         Field(
-            login, { login = it }, "Nom d'utilisateur ou e-mail",
+            login, { login = it }, stringResource(R.string.onboard_login_username),
             keyboard = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
             leading = Icons.Rounded.Person, onGlass = true, autofill = ContentType.Username + ContentType.EmailAddress,
         )
         Field(
-            password, { password = it }, "Mot de passe", password = true,
+            password, { password = it }, stringResource(R.string.onboard_login_password), password = true,
             keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             actions = KeyboardActions(onDone = { submit() }),
             leading = Icons.Rounded.Lock, onGlass = true, autofill = ContentType.Password,
         )
         ErrorText(state.error)
         Spacer(Modifier.height(8.dp))
-        StepButton("Se connecter", state.busy, canSubmit, trailing = Icons.AutoMirrored.Rounded.ArrowForward) { submit() }
+        StepButton(stringResource(R.string.onboard_login_submit), state.busy, canSubmit, trailing = Icons.AutoMirrored.Rounded.ArrowForward) { submit() }
     }
 
     Spacer(Modifier.height(18.dp))
@@ -65,7 +70,7 @@ internal fun LoginStep(step: Step.Login, state: OnboardingState, vm: OnboardingV
         Modifier.rise(4),
     )
     Spacer(Modifier.height(14.dp))
-    InfoNote("Sans mot de passe : appairez cet appareil avec un QR code ou un code créé dans Réglages › Applications mobiles.", Modifier.rise(4))
+    InfoNote(stringResource(R.string.onboard_login_note), Modifier.rise(4))
 }
 
 /** Le code à 6 chiffres de l'application d'authentification, après le mot de passe. */
@@ -80,7 +85,10 @@ internal fun TwoFactorStep(step: Step.TwoFactor, state: OnboardingState, vm: Onb
     GlassTile(72.dp, 22.dp, Modifier.rise(0)) {
         Icon(Icons.Rounded.Shield, null, tint = c.accent, modifier = Modifier.size(32.dp))
     }
-    Title("Double authentification", "Saisissez le code à 6 chiffres affiché par votre application d'authentification.", eyebrow = "Sécurité")
+    Title(
+        stringResource(R.string.onboard_2fa_title), stringResource(R.string.onboard_2fa_subtitle),
+        eyebrow = stringResource(R.string.onboard_2fa_eyebrow),
+    )
 
     PremiumCard(Modifier.rise(3)) {
         CodeHeader(onPaste = {
@@ -99,14 +107,14 @@ internal fun TwoFactorStep(step: Step.TwoFactor, state: OnboardingState, vm: Onb
             onDone = submit, numeric = true, autofill = ContentType.SmsOtpCode, cellWidth = 40.dp,
         )
         Spacer(Modifier.height(10.dp))
-        CodeHint(Icons.Rounded.Timer, "Le code change toutes les 30 secondes")
+        CodeHint(Icons.Rounded.Timer, stringResource(R.string.onboard_2fa_hint))
         ErrorText(state.error)
         Spacer(Modifier.height(8.dp))
-        StepButton("Valider", state.busy, code.length == TotpLength, trailing = Icons.AutoMirrored.Rounded.ArrowForward) { submit() }
+        StepButton(stringResource(R.string.onboard_2fa_submit), state.busy, code.length == TotpLength, trailing = Icons.AutoMirrored.Rounded.ArrowForward) { submit() }
     }
 
     Spacer(Modifier.height(18.dp))
-    InfoNote("Le code se trouve dans l'application où vous avez ajouté RustMusic : Google Authenticator, Aegis, 2FAS…", Modifier.rise(4))
+    InfoNote(stringResource(R.string.onboard_2fa_note), Modifier.rise(4))
 }
 
 private const val TotpLength = 6

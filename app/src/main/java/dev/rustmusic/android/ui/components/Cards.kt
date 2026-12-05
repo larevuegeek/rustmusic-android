@@ -26,8 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.data.Album
 import dev.rustmusic.android.data.Artist
+import dev.rustmusic.android.plural
 import dev.rustmusic.android.ui.theme.Rm
 
 // ─── Albums ───
@@ -114,7 +116,7 @@ fun AlbumListRow(a: Album, endPadding: Dp = 20.dp, onClick: () -> Unit) {
         if (a.totalTracks > 0) {
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.End) {
-                Text(plural(a.totalTracks, "titre", "titres"), color = c.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                Text(plural(R.plurals.comp_tracks, a.totalTracks), color = c.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 if (a.totalDuration > 0) Text(formatLongDuration(a.totalDuration, compact = true), color = c.secondary.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), maxLines = 1)
             }
         }
@@ -140,6 +142,6 @@ fun ArtistCell(a: Artist, modifier: Modifier, onClick: () -> Unit) {
             a.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
         )
-        Text(plural(a.totalTracks, "titre", "titres"), color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), maxLines = 1)
+        Text(plural(R.plurals.comp_tracks, a.totalTracks), color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp), maxLines = 1)
     }
 }

@@ -28,11 +28,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.components.Field
 import dev.rustmusic.android.ui.components.GhostButton
 import dev.rustmusic.android.ui.components.Overline
@@ -52,12 +54,15 @@ internal fun PairStep(step: Step.Pair, state: OnboardingState, vm: OnboardingVie
     GlassTile(72.dp, 22.dp, Modifier.rise(0)) {
         Icon(Icons.Rounded.Key, null, tint = c.accent, modifier = Modifier.size(32.dp))
     }
-    Title("Code d'appairage", "Saisissez le code à 10 caractères créé sur l'interface web de votre serveur.", eyebrow = "Sans mot de passe")
+    Title(
+        stringResource(R.string.onboard_pair_code), stringResource(R.string.onboard_pair_subtitle),
+        eyebrow = stringResource(R.string.onboard_pair_eyebrow),
+    )
 
     PremiumCard(Modifier.rise(3)) {
         if (step.url == null) {
             Field(
-                url, { url = it }, "Adresse du serveur",
+                url, { url = it }, stringResource(R.string.onboard_server_address),
                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false),
                 leading = Icons.Rounded.Link, onGlass = true,
             )
@@ -72,14 +77,14 @@ internal fun PairStep(step: Step.Pair, state: OnboardingState, vm: OnboardingVie
         })
         CodeInput(code, PairCodeLength, ::normalizePairCode, onChange = { code = it }, onLink = vm::handleUri, onDone = submit)
         Spacer(Modifier.height(10.dp))
-        CodeHint(Icons.Rounded.Timer, "Valable 5 minutes · lettres et chiffres")
+        CodeHint(Icons.Rounded.Timer, stringResource(R.string.onboard_pair_hint))
         ErrorText(state.error)
         Spacer(Modifier.height(8.dp))
-        StepButton("Appairer", state.busy, ready, trailing = Icons.AutoMirrored.Rounded.ArrowForward) { submit() }
+        StepButton(stringResource(R.string.onboard_pair_submit), state.busy, ready, trailing = Icons.AutoMirrored.Rounded.ArrowForward) { submit() }
     }
 
     Spacer(Modifier.height(18.dp))
-    GhostButton("Scanner le QR code", Icons.Rounded.QrCodeScanner, { vm.go(Step.Scan(step)) }, Modifier.fillMaxWidth().rise(4))
+    GhostButton(stringResource(R.string.onboard_scan_the_qr), Icons.Rounded.QrCodeScanner, { vm.go(Step.Scan(step)) }, Modifier.fillMaxWidth().rise(4))
     Spacer(Modifier.height(28.dp))
     PairHowTo(Modifier.rise(5))
 }
@@ -94,11 +99,11 @@ private fun normalizePairCode(raw: String) = raw.uppercase().filter { it in 'A'.
 private fun PairHowTo(modifier: Modifier = Modifier) {
     val c = Rm.colors
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Overline("OÙ TROUVER LE CODE ?", Modifier.padding(start = 4.dp, bottom = 2.dp), color = c.heading)
+        Overline(stringResource(R.string.onboard_pair_howto_title), Modifier.padding(start = 4.dp, bottom = 2.dp), color = c.heading)
         listOf(
-            "Ouvrez l'interface web de votre serveur",
-            "Allez dans Réglages › Applications mobiles",
-            "Créez un code, ou affichez le QR code",
+            stringResource(R.string.onboard_pair_step_open),
+            stringResource(R.string.onboard_pair_step_settings),
+            stringResource(R.string.onboard_pair_step_create),
         ).forEachIndexed { i, text ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GlassTile(28.dp, 14.dp) {

@@ -1,5 +1,6 @@
 package dev.rustmusic.android.ui.theme
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.rustmusic.android.R
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.components.ApplySystemBars
 
 /** Vert RustMusic (celui de l'application de bureau 0.5). */
@@ -33,21 +35,25 @@ val Emerald = Color(0xFF22C55E)
 val Gold = Color(0xFFE8C46A)
 
 /** Les couleurs d'accent proposées, comme dans RustMusic 0.5. */
-val AccentPresets = listOf(
-    "Vert" to Color(0xFF22C55E),
-    "Sarcelle" to Color(0xFF14B8A6),
-    "Cyan" to Color(0xFF06B6D4),
-    "Bleu" to Color(0xFF3B82F6),
-    "Indigo" to Color(0xFF6366F1),
-    "Violet" to Color(0xFFA855F7),
-    "Rose" to Color(0xFFEC4899),
-    "Rouge" to Color(0xFFEF4444),
-    "Orange" to Color(0xFFF97316),
-    "Ambre" to Color(0xFFF59E0B),
+val AccentPresets: List<Pair<String, Color>> get() = listOf(
+    str(R.string.core_accent_green) to Color(0xFF22C55E),
+    str(R.string.core_accent_teal) to Color(0xFF14B8A6),
+    str(R.string.core_accent_cyan) to Color(0xFF06B6D4),
+    str(R.string.core_accent_blue) to Color(0xFF3B82F6),
+    str(R.string.core_accent_indigo) to Color(0xFF6366F1),
+    str(R.string.core_accent_purple) to Color(0xFFA855F7),
+    str(R.string.core_accent_pink) to Color(0xFFEC4899),
+    str(R.string.core_accent_red) to Color(0xFFEF4444),
+    str(R.string.core_accent_orange) to Color(0xFFF97316),
+    str(R.string.core_accent_amber) to Color(0xFFF59E0B),
 )
 
 /** Thème choisi dans les réglages. */
-enum class ThemeMode(val label: String) { Dark("Sombre"), Light("Clair"), System("Système") }
+enum class ThemeMode(@StringRes val labelRes: Int) {
+    Dark(R.string.core_theme_dark), Light(R.string.core_theme_light), System(R.string.core_theme_system);
+
+    val label: String get() = str(labelRes)
+}
 
 // ─── Polices ───
 

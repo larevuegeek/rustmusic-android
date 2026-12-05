@@ -1,5 +1,6 @@
 package dev.rustmusic.android.ui.detail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -32,11 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Album
 import dev.rustmusic.android.data.Artist
@@ -44,6 +47,7 @@ import dev.rustmusic.android.data.Genre
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
+import dev.rustmusic.android.plural
 import dev.rustmusic.android.ui.AlbumRoute
 import dev.rustmusic.android.ui.ArtistRoute
 import dev.rustmusic.android.ui.GenreRoute
@@ -63,7 +67,6 @@ import dev.rustmusic.android.ui.components.gridColumns
 import dev.rustmusic.android.ui.components.gridRows
 import dev.rustmusic.android.ui.components.hueOf
 import dev.rustmusic.android.ui.components.loadItems
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.rememberLoad
 import dev.rustmusic.android.ui.components.sortedFor
 import dev.rustmusic.android.ui.components.vinylLabel
@@ -81,7 +84,7 @@ private data class GenrePage(
     val tracks: List<Track>,
 )
 
-private enum class GenreTab(val label: String) { Albums("Albums"), Artists("Artistes"), Tracks("Morceaux") }
+private enum class GenreTab(@StringRes val labelRes: Int) { Albums(R.string.browse_tab_albums), Artists(R.string.browse_tab_artists), Tracks(R.string.browse_tab_tracks) }
 
 private val GenreAlbumSorts = listOf(AlbumSort.Year, AlbumSort.Recent, AlbumSort.Title, AlbumSort.Artist, AlbumSort.Quality)
 
@@ -152,7 +155,7 @@ fun GenreScreen(route: GenreRoute) {
     DetailScaffold(route.name, collapseAfter = 2) {
         item {
             DetailHero(
-                kicker = "GENRE",
+                kicker = stringResource(R.string.browse_kind_genre),
                 title = route.name,
                 // Lueur de la couleur du genre, comme sa tuile
                 backdrop = { m ->
@@ -193,9 +196,9 @@ fun GenreScreen(route: GenreRoute) {
                     Spacer(Modifier.height(10.dp))
                     Text(
                         listOfNotNull(
-                            plural(page.albums.size.toLong().takeIf { it > 0 } ?: (page.genre?.totalAlbums ?: 0), "album", "albums"),
-                            plural(page.tracks.size.toLong(), "titre", "titres"),
-                            plural(page.artists.size.toLong(), "artiste", "artistes").takeIf { page.artists.isNotEmpty() },
+                            plural(R.plurals.browse_albums, page.albums.size.toLong().takeIf { it > 0 } ?: (page.genre?.totalAlbums ?: 0L)),
+                            plural(R.plurals.browse_tracks, page.tracks.size),
+                            plural(R.plurals.browse_artists, page.artists.size).takeIf { page.artists.isNotEmpty() },
                             yearRange(page.albums.mapNotNull { it.year }.filter { it in 1900..2100 }),
                         ).joinToString(" · "),
                         color = c.secondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
@@ -221,20 +224,20 @@ fun GenreScreen(route: GenreRoute) {
         }
         loadItems(loaded) { p ->
             item {
-                PlayShuffleButtons(onPlay = { playMix() }, onShuffle = { app.player.play(p.tracks, shuffle = true) }, playLabel = "Lancer le mix")
+                PlayShuffleButtons(onPlay = { playMix() }, onShuffle = { app.player.play(p.tracks, shuffle = true) }, playLabel = stringResource(R.string.browse_genre_play_mix))
             }
             item {
-                TextTabs(GenreTab.entries.map { it.label }, tab.ordinal, Modifier.padding(top = 18.dp)) { tab = GenreTab.entries[it] }
+                TextTabs(GenreTab.entries.map { stringResource(it.labelRes) }, tab.ordinal, Modifier.padding(top = 18.dp)) { tab = GenreTab.entries[it] }
             }
             when (tab) {
                 GenreTab.Albums -> {
                     if (p.albums.isEmpty()) {
-                        item { CollectionEmpty("Aucun album", "Aucun album n'est classé dans ce genre.", Icons.Rounded.Album, color) }
+                        item { CollectionEmpty(stringResource(R.string.browse_genre_no_albums_title), stringResource(R.string.browse_genre_no_albums_message), Icons.Rounded.Album, color) }
                         return@loadItems
                     }
                     item {
                         Toolbar(
-                            plural(p.albums.size.toLong(), "album", "albums"), albumSort.label, GenreAlbumSorts.map { it.label },
+                            plural(R.plurals.browse_albums, p.albums.size), albumSort.label, GenreAlbumSorts.map { it.label },
                             onSort = { albumSort = GenreAlbumSorts[it] }, grid = grid, onGrid = { grid = it },
                         )
                     }
@@ -243,7 +246,7 @@ fun GenreScreen(route: GenreRoute) {
                 GenreTab.Artists -> {
                     item {
                         Text(
-                            plural(p.artists.size.toLong(), "artiste", "artistes") + " · du plus présent au moins présent",
+                            stringResource(R.string.browse_genre_artists_order, plural(R.plurals.browse_artists, p.artists.size)),
                             color = c.secondary, style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp),
                         )
@@ -255,13 +258,13 @@ fun GenreScreen(route: GenreRoute) {
                 }
                 GenreTab.Tracks -> {
                     if (p.tracks.isEmpty()) {
-                        item { CollectionEmpty("Aucun morceau", "Ce genre est vide.", Icons.Rounded.MusicOff, color) }
+                        item { CollectionEmpty(stringResource(R.string.browse_genre_no_tracks_title), stringResource(R.string.browse_genre_no_tracks_message), Icons.Rounded.MusicOff, color) }
                         return@loadItems
                     }
                     val sorts = TrackSort.entries.drop(1)
                     item {
                         Toolbar(
-                            plural(p.tracks.size.toLong(), "titre", "titres"), sortLabel(trackSort, ""), sorts.map { sortLabel(it, "") },
+                            plural(R.plurals.browse_tracks, p.tracks.size), sortLabel(trackSort, ""), sorts.map { sortLabel(it, "") },
                             onSort = { trackSort = sorts[it] }, grid = null, onGrid = {},
                         )
                     }

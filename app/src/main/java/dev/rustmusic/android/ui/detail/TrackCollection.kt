@@ -30,13 +30,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Track
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.components.ContentWidth
 import dev.rustmusic.android.ui.components.DetailScaffold
 import dev.rustmusic.android.ui.components.Load
@@ -45,7 +49,6 @@ import dev.rustmusic.android.ui.components.Mosaic
 import dev.rustmusic.android.ui.components.Toolbar
 import dev.rustmusic.android.ui.components.TrackRow
 import dev.rustmusic.android.ui.components.loadItems
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.sortedByKey
 import dev.rustmusic.android.ui.components.vinylLabel
 import dev.rustmusic.android.ui.theme.Rm
@@ -53,12 +56,12 @@ import dev.rustmusic.android.ui.theme.Rm
 /** Les tris d'une liste de titres ; le premier garde l'ordre de la liste. */
 internal enum class TrackSort { Order, Title, Artist, Album, Duration }
 
-internal fun sortLabel(s: TrackSort, orderLabel: String) = when (s) {
+internal fun sortLabel(s: TrackSort, orderLabel: String): String = when (s) {
     TrackSort.Order -> orderLabel
-    TrackSort.Title -> "Titre"
-    TrackSort.Artist -> "Artiste"
-    TrackSort.Album -> "Album"
-    TrackSort.Duration -> "Durée"
+    TrackSort.Title -> str(R.string.browse_sort_title)
+    TrackSort.Artist -> str(R.string.browse_sort_artist)
+    TrackSort.Album -> str(R.string.browse_sort_album)
+    TrackSort.Duration -> str(R.string.browse_sort_duration)
 }
 
 /**
@@ -88,10 +91,10 @@ internal fun TrackCollection(
     kind: String?,
     description: String? = null,
     color: Color = Rm.colors.accent,
-    emptyTitle: String = "Aucun titre",
-    emptyMessage: String = "Cette liste est vide pour l'instant.",
+    emptyTitle: String = stringResource(R.string.browse_collection_empty_title),
+    emptyMessage: String = stringResource(R.string.browse_collection_empty_message),
     emptyIcon: ImageVector = Icons.Rounded.MusicOff,
-    orderLabel: String = "Ordre de la playlist",
+    orderLabel: String = stringResource(R.string.browse_collection_order),
     actions: @Composable (() -> Unit)? = null,
     onRemove: ((Track, Int) -> Unit)? = null,
     art: @Composable (Modifier, List<Track>) -> Unit,
@@ -162,7 +165,7 @@ internal fun TrackCollection(
             val sorts = TrackSort.entries.map { sortLabel(it, orderLabel) }
             item(key = "toolbar", contentType = "toolbar") {
                 Toolbar(
-                    plural(list.size.toLong(), "titre", "titres"), sortLabel(sort, orderLabel), sorts,
+                    plural(R.plurals.browse_tracks, list.size), sortLabel(sort, orderLabel), sorts,
                     onSort = { sort = TrackSort.entries[it] }, grid = null, onGrid = {},
                 )
             }

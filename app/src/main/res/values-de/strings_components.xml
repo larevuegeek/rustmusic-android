@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les composants partagés (ui/components) : menus, tris, barres, états de chargement. -->
+<resources>
+    <!-- Tris d'une liste d'albums -->
+    <string name="comp_sort_recent">Zuletzt hinzugefügt</string>
+    <string name="comp_sort_title">Titel</string>
+    <string name="comp_sort_artist">Künstler</string>
+    <string name="comp_sort_year">Jahr</string>
+    <string name="comp_sort_quality">Qualität</string>
+    <string name="comp_sort_by">Sortieren nach</string>
+    <string name="comp_view_grid">Rasteransicht</string>
+    <string name="comp_view_list">Listenansicht</string>
+
+    <!-- Menus d'un morceau ou d'une liste de titres -->
+    <string name="comp_play">Abspielen</string>
+    <string name="comp_play_next">Als Nächstes abspielen</string>
+    <string name="comp_add_to_queue">Zur Warteschlange hinzufügen</string>
+    <string name="comp_added_to_queue">Zur Warteschlange hinzugefügt</string>
+    <string name="comp_played_next">Wird als Nächstes gespielt</string>
+    <string name="comp_like">Gefällt mir</string>
+    <string name="comp_unlike">Aus Favoriten entfernen</string>
+    <string name="comp_add_to_playlist_more">Zu einer Playlist hinzufügen…</string>
+    <string name="comp_add_to_playlist">Zu einer Playlist hinzufügen</string>
+    <string name="comp_view_album">Album anzeigen</string>
+    <string name="comp_view_artist">Künstler anzeigen</string>
+    <string name="comp_remove_from_playlist">Aus Playlist entfernen</string>
+    <string name="comp_added_to_playlist">Zu „%1$s“ hinzugefügt</string>
+    <string name="comp_new_playlist_more">Neue Playlist…</string>
+    <string name="comp_new_playlist">Neue Playlist</string>
+    <string name="comp_new_playlist_name">Name</string>
+    <string name="comp_create">Erstellen</string>
+    <string name="comp_playlist_not_found">Playlist nicht gefunden</string>
+
+    <!-- Playlists -->
+    <string name="comp_playlist_kind_mix">Mix</string>
+    <string name="comp_playlist_kind_smart">Intelligente Playlist</string>
+    <string name="comp_playlist_kind_playlist">Playlist</string>
+    <string name="comp_playlist_empty">Leer</string>
+
+    <!-- Divers -->
+    <string name="comp_see_all">Alle anzeigen</string>
+    <string name="comp_error_title">Hoppla</string>
+    <string name="comp_retry">Erneut versuchen</string>
+    <string name="comp_library">Bibliothek</string>
+    <string name="comp_change_library">Bibliothek wechseln</string>
+    <string name="comp_cancel">Abbrechen</string>
+    <string name="comp_back">Zurück</string>
+    <string name="comp_liked">Favorit</string>
+    <string name="comp_more_options">Weitere Optionen</string>
+    <string name="comp_password_hide">Ausblenden</string>
+    <string name="comp_password_show">Anzeigen</string>
+
+    <plurals name="comp_tracks">
+        <item quantity="one">%1$s Titel</item>
+        <item quantity="other">%1$s Titel</item>
+    </plurals>
+    <plurals name="comp_songs">
+        <item quantity="one">%1$s Titel</item>
+        <item quantity="other">%1$s Titel</item>
+    </plurals>
+    <plurals name="comp_albums">
+        <item quantity="one">%1$s Album</item>
+        <item quantity="other">%1$s Alben</item>
+    </plurals>
+</resources>

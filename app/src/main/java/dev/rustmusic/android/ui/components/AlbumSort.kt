@@ -1,10 +1,19 @@
 package dev.rustmusic.android.ui.components
 
+import androidx.annotation.StringRes
+import dev.rustmusic.android.R
 import dev.rustmusic.android.data.Album
+import dev.rustmusic.android.str
 import java.text.Normalizer
 
 /** Les tris d'une liste d'albums (bibliothèque, page d'un genre). */
-enum class AlbumSort(val label: String) { Recent("Ajout récent"), Title("Titre"), Artist("Artiste"), Year("Année"), Quality("Qualité") }
+enum class AlbumSort(@StringRes val labelRes: Int) {
+    Recent(R.string.comp_sort_recent), Title(R.string.comp_sort_title), Artist(R.string.comp_sort_artist),
+    Year(R.string.comp_sort_year), Quality(R.string.comp_sort_quality);
+
+    /** Le nom du tri, dans la langue de l'app. */
+    val label: String get() = str(labelRes)
+}
 
 // Lettre d'index puis nom (puis année) : « # » (chiffres, signes) avant « A »
 private val LetterThenName = compareBy<Pair<Char, String>>({ it.first }, { it.second })

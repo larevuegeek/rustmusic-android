@@ -49,8 +49,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.data.Genre
 import dev.rustmusic.android.data.GenreMix
+import dev.rustmusic.android.plural
 import dev.rustmusic.android.ui.theme.Rm
 import dev.rustmusic.android.ui.theme.TextFamily
 
@@ -123,7 +125,7 @@ fun LazyListScope.genreGrid(genres: List<Genre>, onOpen: (Genre) -> Unit) {
         genres, gridColumns(2, 260.dp), key = { row -> "g-" + row.joinToString { g -> g.name } },
         rowModifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp), spacing = 12.dp, contentType = "genre-cells",
     ) { g, cell ->
-        GenreTile(g.name, plural(g.totalAlbums, "album", "albums"), g.covers, cell) { onOpen(g) }
+        GenreTile(g.name, plural(R.plurals.comp_albums, g.totalAlbums), g.covers, cell) { onOpen(g) }
     }
 }
 

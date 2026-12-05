@@ -1,6 +1,7 @@
 package dev.rustmusic.android.ui.home
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Album
 import dev.rustmusic.android.data.GenreMix
@@ -56,6 +59,9 @@ import dev.rustmusic.android.data.featuredMixes
 import dev.rustmusic.android.data.genreCovers
 import dev.rustmusic.android.data.genreMixes
 import dev.rustmusic.android.data.readable
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.pluralStr
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.AlbumRoute
 import dev.rustmusic.android.ui.AlbumsRoute
 import dev.rustmusic.android.ui.ArtistRoute
@@ -81,7 +87,6 @@ import dev.rustmusic.android.ui.components.RustMusicIcon
 import dev.rustmusic.android.ui.components.RustMusicWordmark
 import dev.rustmusic.android.ui.components.SectionHeader
 import dev.rustmusic.android.ui.components.loadItems
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.quality
 import dev.rustmusic.android.ui.components.rememberLoad
 import dev.rustmusic.android.ui.mixes.MixCard
@@ -142,10 +147,11 @@ private suspend fun loadHome(repo: Repository): HomeData = coroutineScope {
     )
 }
 
-private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-    in 5..11 -> "Bonjour"
-    in 12..17 -> "Bon après-midi"
-    else -> "Bonsoir"
+@StringRes
+private fun greeting(): Int = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> R.string.browse_home_greeting_morning
+    in 12..17 -> R.string.browse_home_greeting_afternoon
+    else -> R.string.browse_home_greeting_evening
 }
 
 @Composable
@@ -172,7 +178,7 @@ fun HomeScreen() {
             .onSuccess { tracks ->
                 val found = tracks.indexOfFirst { it.path == list[index].path }
                 // Le fichier a disparu (supprimé, renommé, hors ligne) : on le dit, plutôt que lire un autre titre
-                if (found < 0) { nav.toast("Ce morceau n'est plus disponible"); return@onSuccess }
+                if (found < 0) { nav.toast(str(R.string.browse_home_unavailable)); return@onSuccess }
                 val position = if (resume) (list[index].lastPosition * 1000).toLong() else 0L
                 app.player.play(tracks, found, startPositionMs = position)
             }
@@ -184,29 +190,29 @@ fun HomeScreen() {
     val shortcuts = remember(home, profilKey, hiddenShortcuts) {
         val data = home ?: return@remember emptyList()
         buildList {
-            add(Shortcut("liked", "Titres aimés", "Vos favoris", null, liked = true) { nav.open(LikedRoute) })
+            add(Shortcut("liked", str(R.string.browse_liked_title), str(R.string.browse_home_liked_subtitle), null, liked = true) { nav.open(LikedRoute) })
             data.pins.forEach { p ->
-                add(Shortcut("pin:${p.kind}:${p.id}", p.title, p.subtitle ?: if (p.kind == "album") "Album" else "Artiste", p.cover) {
+                add(Shortcut("pin:${p.kind}:${p.id}", p.title, p.subtitle ?: str(if (p.kind == "album") R.string.browse_kind_album else R.string.browse_kind_artist), p.cover) {
                     if (p.kind == "album") nav.open(AlbumRoute(data.libraryId, p.id)) else nav.open(ArtistRoute(data.libraryId, p.id))
                 })
             }
             // Seules les playlists épinglées à l'accueil y ont un raccourci
             data.playlists.filter { it.pinned }.forEach { p ->
                 add(Shortcut(
-                    "playlist:${p.id}", p.name, "Playlist · ${plural(p.trackCount, "titre", "titres")}", p.cover,
+                    "playlist:${p.id}", p.name, str(R.string.browse_home_playlist_subtitle, pluralStr(R.plurals.browse_tracks, p.trackCount)), p.cover,
                     (data.covers["playlist:${p.id}"] ?: listOfNotNull(p.cover)).ifEmpty { null },
                     color = parseColor(p.color),
                 ) { nav.open(PlaylistRoute(p.id)) })
             }
             data.recent.drop(1).forEachIndexed { i, r ->
-                add(Shortcut("recent:${r.path}", r.title ?: r.path.substringAfterLast('/'), r.artist ?: r.album ?: "Écouté récemment", data.recentCovers[r.path], path = r.path) { playRecent(data.recent, i + 1) })
+                add(Shortcut("recent:${r.path}", r.title ?: r.path.substringAfterLast('/'), r.artist ?: r.album ?: str(R.string.browse_home_recent_subtitle), data.recentCovers[r.path], path = r.path) { playRecent(data.recent, i + 1) })
             }
         }.distinctBy { it.key }.filter { "$profilKey|${it.key}" !in hiddenShortcuts }.take(6)
     }
     val hiddenCount = remember(profilKey, hiddenShortcuts) { hiddenShortcuts.count { it.startsWith("$profilKey|") } }
 
     RootScaffold(
-        title = "Écouter",
+        title = stringResource(R.string.browse_home_title),
         refreshing = (loaded.state as? Load.Ok)?.refreshing == true,
         onRefresh = loaded.reload,
         largeTitle = {
@@ -222,13 +228,13 @@ fun HomeScreen() {
                     Spacer(Modifier.weight(1f))
                     ProfileAvatar(
                         profil,
-                        Modifier.size(38.dp).clip(CircleShape).clickable(onClickLabel = "Profil et réglages", role = Role.Button) { nav.open(SettingsRoute) },
+                        Modifier.size(38.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.browse_home_profile), role = Role.Button) { nav.open(SettingsRoute) },
                     )
                 }
                 Spacer(Modifier.height(18.dp))
                 LibrarySwitcher()
                 Text(
-                    "${greeting()}${profil?.name?.let { ", $it" } ?: ""}",
+                    stringResource(greeting()).let { hello -> profil?.name?.let { stringResource(R.string.browse_home_greeting_named, hello, it) } ?: hello },
                     color = Rm.colors.label,
                     style = TextStyle(fontFamily = TextFamily, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.04).em),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -238,7 +244,7 @@ fun HomeScreen() {
     ) {
         loadItems(loaded) { data ->
             if (data.recent.isEmpty() && data.recentlyAdded.isEmpty()) {
-                item(key = "empty") { EmptyState("Bibliothèque vide", "Ajoutez des dossiers de musique depuis l'interface web du serveur, puis lancez un scan.", Icons.Rounded.Headphones) }
+                item(key = "empty") { EmptyState(stringResource(R.string.browse_home_empty_title), stringResource(R.string.browse_home_empty_message), Icons.Rounded.Headphones) }
                 return@loadItems
             }
 
@@ -275,7 +281,7 @@ fun HomeScreen() {
             }
 
             if (data.mixes.isNotEmpty()) {
-                item(key = "mixes-h", contentType = "section") { SectionHeader("Mix pour vous") }
+                item(key = "mixes-h", contentType = "section") { SectionHeader(stringResource(R.string.browse_home_mixes)) }
                 item(key = "mixes", contentType = "row") {
                     if (ContentWidth.value >= 1000.dp) {
                         // Tablette à l'horizontale : les mix se partagent toute la largeur (cinq places,
@@ -299,7 +305,7 @@ fun HomeScreen() {
             }
 
             if (data.recentlyAdded.isNotEmpty()) {
-                item(key = "added-h", contentType = "section") { SectionHeader("Ajoutés récemment", onSeeAll = { nav.open(AlbumsRoute) }) }
+                item(key = "added-h", contentType = "section") { SectionHeader(stringResource(R.string.browse_home_recently_added), onSeeAll = { nav.open(AlbumsRoute) }) }
                 item(key = "added", contentType = "row") {
                     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         items(data.recentlyAdded.size, key = { data.recentlyAdded[it].id }) { i ->
@@ -314,13 +320,13 @@ fun HomeScreen() {
             }
 
             if (data.playlists.isNotEmpty()) {
-                item(key = "playlists-h", contentType = "section") { SectionHeader("Vos playlists", onSeeAll = { nav.open(PlaylistsRoute) }) }
+                item(key = "playlists-h", contentType = "section") { SectionHeader(stringResource(R.string.browse_home_playlists), onSeeAll = { nav.open(PlaylistsRoute) }) }
                 item(key = "playlists", contentType = "row") {
                     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         items(data.playlists.size, key = { data.playlists[it].id }) { i ->
                             val p = data.playlists[i]
                             PlaylistSleeve(
-                                p.name, if (p.isSmart) "Playlist intelligente" else plural(p.trackCount, "titre", "titres"),
+                                p.name, if (p.isSmart) stringResource(R.string.browse_home_smart_playlist) else plural(R.plurals.browse_tracks, p.trackCount),
                                 parseColor(p.color) ?: Rm.colors.accent, data.covers["playlist:${p.id}"] ?: listOfNotNull(p.cover),
                             ) { nav.open(PlaylistRoute(p.id)) }
                         }
@@ -329,7 +335,7 @@ fun HomeScreen() {
             }
 
             if (data.genres.isNotEmpty()) {
-                item(key = "genres-h", contentType = "section") { SectionHeader("Explorer par genre") }
+                item(key = "genres-h", contentType = "section") { SectionHeader(stringResource(R.string.browse_home_explore_genres)) }
                 item(key = "genres", contentType = "genres") { GenreGrid(data.genres, data.genreCovers) { nav.open(GenreRoute(it)) } }
             }
             item(key = "end") { Spacer(Modifier.height(12.dp)) }
@@ -343,7 +349,7 @@ private fun GenreGrid(genres: List<GenreMix>, covers: Map<String, List<String>>,
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         val columns = if (maxWidth >= 560.dp) (maxWidth / 200.dp).toInt().coerceAtLeast(3) else 2
         GridRows(genres, columns, spacing = 12.dp, rowSpacing = 12.dp) { g, cell ->
-            GenreTile(g.name, plural(g.tracks, "titre", "titres"), covers[g.name].orEmpty(), cell) { onOpen(g.name) }
+            GenreTile(g.name, plural(R.plurals.browse_tracks, g.tracks), covers[g.name].orEmpty(), cell) { onOpen(g.name) }
         }
     }
 }

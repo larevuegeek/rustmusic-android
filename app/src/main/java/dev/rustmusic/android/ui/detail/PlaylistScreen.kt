@@ -32,13 +32,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Playlist
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.PlaylistRoute
 import dev.rustmusic.android.ui.components.CollectionMenuSheet
@@ -52,7 +56,6 @@ import dev.rustmusic.android.ui.components.RmDialog
 import dev.rustmusic.android.ui.components.Separator
 import dev.rustmusic.android.ui.components.fallbackIcon
 import dev.rustmusic.android.ui.components.kind
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.rememberLoad
 import dev.rustmusic.android.ui.theme.AccentPresets
 import dev.rustmusic.android.ui.theme.Rm
@@ -92,15 +95,15 @@ fun PlaylistScreen(route: PlaylistRoute) {
         kind = playlist?.kind(),
         description = playlist?.description,
         color = color,
-        emptyTitle = "Playlist vide",
-        emptyMessage = "Ajoutez des titres depuis leur menu « … » : « Ajouter à une playlist ».",
+        emptyTitle = stringResource(R.string.browse_playlist_empty_title),
+        emptyMessage = stringResource(R.string.browse_playlist_empty_message),
         emptyIcon = icon,
         actions = { if (playlist != null) TopActions(onMore = { menu = true }) },
         // Une playlist intelligente se remplit par ses règles : on n'en retire rien à la main
         onRemove = if (playlist?.isSmart == false) { t, index ->
             scope.launch {
                 catching { app.repository.removeFromPlaylist(route.id, t, index) }
-                    .onSuccess { nav.toast("Retiré de « ${playlist.name} »") }
+                    .onSuccess { nav.toast(str(R.string.browse_playlist_removed_from, playlist.name)) }
                     .onFailure { nav.toast(it.readable()) }
             }
         } else null,
@@ -115,19 +118,19 @@ fun PlaylistScreen(route: PlaylistRoute) {
     if (editing && playlist != null) PlaylistEditDialog(playlist) { editing = false }
     if (confirmDelete && playlist != null) {
         RmDialog(
-            "Supprimer « ${playlist.name} » ?", onDismiss = { confirmDelete = false },
-            confirm = "Supprimer", danger = true,
+            stringResource(R.string.browse_playlist_delete_title, playlist.name), onDismiss = { confirmDelete = false },
+            confirm = stringResource(R.string.browse_delete), danger = true,
             onConfirm = {
                 confirmDelete = false
                 scope.launch {
                     catching { app.repository.deletePlaylist(playlist.id) }
-                        .onSuccess { nav.back(); nav.toast("Playlist supprimée") }
+                        .onSuccess { nav.back(); nav.toast(str(R.string.browse_playlist_deleted)) }
                         .onFailure { nav.toast(it.readable()) }
                 }
             },
         ) {
             Text(
-                "La playlist et ses ${plural(playlist.trackCount, "titre", "titres")} seront supprimés du serveur. Les fichiers restent dans la bibliothèque.",
+                stringResource(R.string.browse_playlist_delete_text, plural(R.plurals.browse_tracks, playlist.trackCount)),
                 color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -143,26 +146,26 @@ private fun PlaylistMenuSheet(
     val nav = LocalNavigator.current
     val scope = rememberCoroutineScope()
     CollectionMenuSheet(
-        playlist.name, plural(tracks.size.toLong(), "titre", "titres"), tracks,
-        nextToast = "La playlist sera lue ensuite", onDismiss = onDismiss, queue = tracks.isNotEmpty(),
+        playlist.name, plural(R.plurals.browse_tracks, tracks.size), tracks,
+        nextToast = stringResource(R.string.browse_playlist_next_toast), onDismiss = onDismiss, queue = tracks.isNotEmpty(),
         art = { m -> ListArt(m.clip(RoundedCornerShape(8.dp)), tracks, color, icon, playlist.name) },
     ) {
         Grouped {
             if (!playlist.isSmart) {
-                MenuRow("Modifier…", Icons.Rounded.Edit) { close(onEdit) }
+                MenuRow(stringResource(R.string.browse_playlist_edit_menu), Icons.Rounded.Edit) { close(onEdit) }
                 Separator(start = 52.dp)
             }
-            MenuRow(if (playlist.pinned) "Retirer de l'accueil" else "Épingler à l'accueil", if (playlist.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin) {
+            MenuRow(stringResource(if (playlist.pinned) R.string.browse_unpin_home else R.string.browse_pin_home), if (playlist.pinned) Icons.Rounded.PushPin else Icons.Outlined.PushPin) {
                 scope.launch {
                     catching { app.repository.setPlaylistPinned(playlist.id, !playlist.pinned) }
-                        .onSuccess { close { nav.toast(if (playlist.pinned) "Retirée de l'accueil" else "Épinglée à l'accueil") } }
+                        .onSuccess { close { nav.toast(str(if (playlist.pinned) R.string.browse_playlist_unpinned else R.string.browse_playlist_pinned)) } }
                         .onFailure { e -> close { nav.toast(e.readable()) } }
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
         Grouped {
-            MenuRow("Supprimer la playlist", Icons.Rounded.DeleteOutline, tint = Rm.colors.danger) { close(onDelete) }
+            MenuRow(stringResource(R.string.browse_playlist_delete), Icons.Rounded.DeleteOutline, tint = Rm.colors.danger) { close(onDelete) }
         }
     }
 }
@@ -178,22 +181,22 @@ private fun PlaylistEditDialog(playlist: Playlist, onDismiss: () -> Unit) {
     var color by remember { mutableStateOf(parseColor(playlist.color) ?: AccentPresets.first().second) }
     var busy by remember { mutableStateOf(false) }
     RmDialog(
-        "Modifier la playlist", onDismiss = onDismiss, confirm = "Enregistrer", busy = busy,
+        stringResource(R.string.browse_playlist_edit_title), onDismiss = onDismiss, confirm = stringResource(R.string.browse_save), busy = busy,
         confirmEnabled = name.trim().isNotEmpty(),
         onConfirm = {
             busy = true
             scope.launch {
                 catching { app.repository.updatePlaylist(playlist.id, name.trim(), description.trim(), color.toHex(), playlist.icon) }
-                    .onSuccess { onDismiss(); nav.toast("Playlist enregistrée") }
+                    .onSuccess { onDismiss(); nav.toast(str(R.string.browse_playlist_saved)) }
                     .onFailure { busy = false; nav.toast(it.readable()) }
             }
         },
     ) {
-        Field(name, { name = it.take(128) }, "Nom")
+        Field(name, { name = it.take(128) }, stringResource(R.string.browse_playlist_field_name))
         Spacer(Modifier.height(10.dp))
-        Field(description, { description = it.take(500) }, "Description")
+        Field(description, { description = it.take(500) }, stringResource(R.string.browse_playlist_field_description))
         Spacer(Modifier.height(16.dp))
-        Overline("COULEUR")
+        Overline(stringResource(R.string.browse_playlist_color))
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             AccentPresets.forEach { (label, swatch) ->

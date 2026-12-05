@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.components.ContentWidth
 import dev.rustmusic.android.ui.components.Overline
 import dev.rustmusic.android.ui.components.PrimaryButton
@@ -137,8 +139,8 @@ internal fun DetailHero(
 internal fun PosterButtons(onPlay: () -> Unit, onShuffle: () -> Unit) {
     Spacer(Modifier.height(24.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PrimaryButton("Lire", Icons.Rounded.PlayArrow, onPlay, Modifier.width(172.dp))
-        GlassButton("Aléatoire", Icons.Rounded.Shuffle, Modifier.width(172.dp), onShuffle)
+        PrimaryButton(stringResource(R.string.browse_play), Icons.Rounded.PlayArrow, onPlay, Modifier.width(172.dp))
+        GlassButton(stringResource(R.string.browse_shuffle), Icons.Rounded.Shuffle, Modifier.width(172.dp), onShuffle)
     }
 }
 

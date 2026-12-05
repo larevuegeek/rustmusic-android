@@ -43,14 +43,17 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.data.Artist
 import dev.rustmusic.android.data.Genre
 import dev.rustmusic.android.data.Playlist
+import dev.rustmusic.android.plural
 import dev.rustmusic.android.ui.LikedRoute
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.Navigator
@@ -75,7 +78,6 @@ import dev.rustmusic.android.ui.components.hueOf
 import dev.rustmusic.android.ui.components.initial
 import dev.rustmusic.android.ui.components.letterGroupedItems
 import dev.rustmusic.android.ui.components.letterLayout
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.subtitle
 import dev.rustmusic.android.ui.theme.Rm
 import dev.rustmusic.android.ui.theme.parseColor
@@ -125,7 +127,7 @@ private fun ArtistRow(a: Artist, endPadding: Dp, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(a.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                listOf(plural(a.totalAlbums, "album", "albums"), plural(a.totalTracks, "titre", "titres")).joinToString(" · "),
+                listOf(plural(R.plurals.library_albums, a.totalAlbums), plural(R.plurals.library_tracks, a.totalTracks)).joinToString(" · "),
                 color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -136,7 +138,9 @@ private fun ArtistRow(a: Artist, endPadding: Dp, onClick: () -> Unit) {
 
 /** Les playlists en lignes simples, mosaïque à gauche (écran Playlists). */
 internal fun LazyListScope.playlistItems(playlists: List<Playlist>, covers: Map<String, List<String>>, nav: Navigator) {
-    if (playlists.isEmpty()) item { EmptyState("Aucune playlist", "Créez-en une avec le bouton +, ou depuis le menu « … » d'un morceau.", Icons.AutoMirrored.Rounded.QueueMusic) }
+    if (playlists.isEmpty()) item {
+        EmptyState(stringResource(R.string.library_empty_playlists_title), stringResource(R.string.library_empty_playlists_text), Icons.AutoMirrored.Rounded.QueueMusic)
+    }
     items(playlists.size, key = { "pl-" + playlists[it].id }) { i ->
         val p = playlists[i]
         PlaylistRow(p.name, p.subtitle(), onClick = { nav.open(PlaylistRoute(p.id)) }) {
@@ -191,7 +195,9 @@ internal fun LazyListScope.playlistSleeves(playlists: List<Playlist>, covers: Ma
             }
         }
     }
-    if (playlists.isEmpty()) item { EmptyState("Aucune autre playlist", "Créez-en une avec le bouton +, ou depuis le menu « … » d'un morceau.", Icons.AutoMirrored.Rounded.QueueMusic) }
+    if (playlists.isEmpty()) item {
+        EmptyState(stringResource(R.string.library_empty_other_playlists_title), stringResource(R.string.library_empty_playlists_text), Icons.AutoMirrored.Rounded.QueueMusic)
+    }
 }
 
 /**
@@ -219,7 +225,7 @@ private fun SleeveRow(row: List<Playlist?>, grid: SleeveGrid, covers: Map<String
     Row {
         row.forEach { p ->
             if (p == null) PlaylistSleeve(
-                "Titres aimés", likedSub, accent, emptyList(), Modifier.width(grid.cell), sleeve = grid.sleeve, icon = Glyphs.Liked,
+                stringResource(R.string.library_liked_tracks), likedSub, accent, emptyList(), Modifier.width(grid.cell), sleeve = grid.sleeve, icon = Glyphs.Liked,
             ) { nav.open(LikedRoute) }
             else PlaylistSleeve(
                 p.name,
@@ -236,7 +242,7 @@ private fun SleeveRow(row: List<Playlist?>, grid: SleeveGrid, covers: Map<String
 /** Les playlists en liste : petite pochette d'où dépasse le disque, nom, titres et durée. */
 internal fun LazyListScope.playlistRows(playlists: List<Playlist>, covers: Map<String, List<String>>, likedSub: String, nav: Navigator) {
     item(key = "pl-liked") {
-        PlaylistRow("Titres aimés", likedSub, null, Rm.colors.accent, emptyList(), Glyphs.Liked) { nav.open(LikedRoute) }
+        PlaylistRow(stringResource(R.string.library_liked_tracks), likedSub, null, Rm.colors.accent, emptyList(), Glyphs.Liked) { nav.open(LikedRoute) }
     }
     items(playlists.size, key = { "pl-" + playlists[it].id }) { i ->
         val p = playlists[i]
@@ -245,7 +251,9 @@ internal fun LazyListScope.playlistRows(playlists: List<Playlist>, covers: Map<S
             parseColor(p.color) ?: Rm.colors.accent, covers["playlist:${p.id}"] ?: listOfNotNull(p.cover), p.fallbackIcon(),
         ) { nav.open(PlaylistRoute(p.id)) }
     }
-    if (playlists.isEmpty()) item { EmptyState("Aucune autre playlist", "Créez-en une avec le bouton +, ou depuis le menu « … » d'un morceau.", Icons.AutoMirrored.Rounded.QueueMusic) }
+    if (playlists.isEmpty()) item {
+        EmptyState(stringResource(R.string.library_empty_other_playlists_title), stringResource(R.string.library_empty_playlists_text), Icons.AutoMirrored.Rounded.QueueMusic)
+    }
 }
 
 @Composable
@@ -312,7 +320,7 @@ internal fun GenreRow(g: Genre, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(g.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                listOf(plural(g.totalAlbums, "album", "albums"), plural(g.totalTracks, "titre", "titres")).joinToString(" · "),
+                listOf(plural(R.plurals.library_albums, g.totalAlbums), plural(R.plurals.library_tracks, g.totalTracks)).joinToString(" · "),
                 color = c.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 1,
             )
         }

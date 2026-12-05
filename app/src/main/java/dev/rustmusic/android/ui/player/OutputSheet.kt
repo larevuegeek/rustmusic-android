@@ -37,14 +37,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.NetworkDevice
 import dev.rustmusic.android.data.NetworkSettings
 import dev.rustmusic.android.data.readable
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.components.GroupLabel
 import dev.rustmusic.android.ui.components.Grouped
@@ -107,9 +110,9 @@ internal fun OutputSheet(onDismiss: () -> Unit) {
     RmBottomSheet(onDismiss) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
             Column(Modifier.padding(20.dp)) {
-                Text("Écouter sur", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.player_output_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    problem ?: "La musique part du serveur vers l'appareil choisi ; ${if (wide) "cette tablette" else "ce téléphone"} devient la télécommande.",
+                    problem ?: stringResource(if (wide) R.string.player_output_explanation_tablet else R.string.player_output_explanation_phone),
                     color = if (problem != null) Rm.colors.danger else Rm.colors.secondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -117,8 +120,8 @@ internal fun OutputSheet(onDismiss: () -> Unit) {
             Grouped {
                 OutputRow(
                     icon = if (wide) Icons.Rounded.TabletAndroid else Icons.Rounded.Smartphone,
-                    title = if (wide) "Cette tablette" else "Ce téléphone",
-                    detail = "Haut-parleur, casque ou Bluetooth",
+                    title = stringResource(if (wide) R.string.player_output_this_tablet else R.string.player_output_this_phone),
+                    detail = stringResource(R.string.player_output_local_detail),
                     selected = output == null,
                     busy = connecting == "",
                 ) {
@@ -128,7 +131,7 @@ internal fun OutputSheet(onDismiss: () -> Unit) {
                     scope.launch {
                         player.switchOutput(null).await()
                         connecting = null
-                        close { nav.toast(if (wide) "Lecture sur cette tablette" else "Lecture sur ce téléphone") }
+                        close { nav.toast(str(if (wide) R.string.player_output_playing_on_tablet else R.string.player_output_playing_on_phone)) }
                     }
                 }
             }
@@ -137,12 +140,12 @@ internal fun OutputSheet(onDismiss: () -> Unit) {
                 Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 22.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GroupLabel("SUR LE RÉSEAU", Modifier.weight(1f))
+                GroupLabel(stringResource(R.string.player_output_network), Modifier.weight(1f))
                 if (devices is Devices.Found || devices is Devices.Failed) {
                     Box(
-                        Modifier.size(36.dp).clip(CircleShape).clickable(onClickLabel = "Chercher à nouveau", role = Role.Button) { search++ },
+                        Modifier.size(36.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.player_output_search_again), role = Role.Button) { search++ },
                         contentAlignment = Alignment.Center,
-                    ) { Icon(Icons.Rounded.Refresh, "Chercher à nouveau", tint = Rm.colors.secondary, modifier = Modifier.size(20.dp)) }
+                    ) { Icon(Icons.Rounded.Refresh, stringResource(R.string.player_output_search_again), tint = Rm.colors.secondary, modifier = Modifier.size(20.dp)) }
                 }
             }
 
@@ -153,16 +156,16 @@ internal fun OutputSheet(onDismiss: () -> Unit) {
                 ) {
                     CircularProgressIndicator(Modifier.size(18.dp), color = Rm.colors.accent, strokeWidth = 2.dp)
                     Spacer(Modifier.width(14.dp))
-                    Text("Recherche des appareils…", color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.player_output_searching), color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
                 }
                 Devices.NotAdmin -> Note(
-                    "Les appareils de la maison sont réservés aux administrateurs du serveur.",
+                    stringResource(R.string.player_output_not_admin),
                 )
                 is Devices.Disabled -> Column {
-                    Note("AirPlay et UPnP sont désactivés sur le serveur : il ne cherche pas les appareils du réseau.")
+                    Note(stringResource(R.string.player_output_disabled))
                     var enabling by remember { mutableStateOf(false) }
                     PrimaryButton(
-                        "Activer AirPlay et UPnP", Icons.Rounded.SpeakerGroup,
+                        stringResource(R.string.player_output_enable), Icons.Rounded.SpeakerGroup,
                         {
                             if (!enabling) {
                                 enabling = true
@@ -180,7 +183,7 @@ internal fun OutputSheet(onDismiss: () -> Unit) {
                 }
                 is Devices.Failed -> Note(d.message, danger = true)
                 is Devices.Found -> if (d.list.isEmpty()) {
-                    Note("Aucun appareil trouvé. Vérifiez qu'il est allumé et sur le même réseau que le serveur.")
+                    Note(stringResource(R.string.player_output_none_found))
                 } else Grouped {
                     d.list.forEachIndexed { i, device ->
                         if (i > 0) Separator(start = 56.dp)
@@ -196,7 +199,7 @@ internal fun OutputSheet(onDismiss: () -> Unit) {
                             scope.launch {
                                 val error = player.switchOutput(device).await()
                                 connecting = null
-                                if (error == null) close { nav.toast("Lecture sur ${device.name}") } else problem = error
+                                if (error == null) close { nav.toast(str(R.string.player_output_playing_on, device.name)) } else problem = error
                             }
                         }
                     }
@@ -231,7 +234,7 @@ private fun OutputRow(icon: ImageVector, title: String, detail: String, selected
         }
         when {
             busy -> CircularProgressIndicator(Modifier.size(18.dp), color = c.accent, strokeWidth = 2.dp)
-            selected -> Icon(Icons.Rounded.Check, "Choisi", tint = c.accentText, modifier = Modifier.size(20.dp))
+            selected -> Icon(Icons.Rounded.Check, stringResource(R.string.player_output_selected), tint = c.accentText, modifier = Modifier.size(20.dp))
             else -> Spacer(Modifier.size(20.dp))
         }
     }

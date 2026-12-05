@@ -29,9 +29,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.data.catching
@@ -72,20 +74,20 @@ internal fun GlassRound(icon: ImageVector, description: String, tint: Color = Rm
  * d'accent et le bouton en verre. Les grands écrans ont [PosterButtons].
  */
 @Composable
-internal fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier, playLabel: String = "Lire") {
+internal fun PlayShuffleButtons(onPlay: () -> Unit, onShuffle: () -> Unit, modifier: Modifier = Modifier, playLabel: String = stringResource(R.string.browse_play)) {
     Row(
         modifier.fillMaxWidth().padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PrimaryButton(playLabel, Icons.Rounded.PlayArrow, onPlay, Modifier.weight(1f))
-        GlassButton("Aléatoire", Icons.Rounded.Shuffle, Modifier.weight(1f), onShuffle)
+        GlassButton(stringResource(R.string.browse_shuffle), Icons.Rounded.Shuffle, Modifier.weight(1f), onShuffle)
     }
 }
 
 /** En haut à droite d'une page : [leading] (le cœur) puis « … ». */
 @Composable
-internal fun TopActions(onMore: () -> Unit, moreLabel: String = "Plus d'options", leading: @Composable () -> Unit = {}) {
+internal fun TopActions(onMore: () -> Unit, moreLabel: String = stringResource(R.string.browse_more_options), leading: @Composable () -> Unit = {}) {
     Row(Modifier.padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         leading()
         GlassRound(Icons.Rounded.MoreHoriz, moreLabel, onClick = onMore)
@@ -124,7 +126,7 @@ internal fun LikeAllButton(tracks: List<Track>, texts: LikeAllTexts, askToLike: 
     }
 
     GlassRound(
-        if (allLiked) Glyphs.Liked else Glyphs.Like, if (allLiked) "Retirer des titres aimés" else texts.likeLabel,
+        if (allLiked) Glyphs.Liked else Glyphs.Like, if (allLiked) stringResource(R.string.browse_unlike_all) else texts.likeLabel,
         tint = if (allLiked) Rm.colors.accentText else Rm.colors.label,
     ) { if (allLiked || askToLike) confirm = true else setLiked(true) }
 
@@ -132,7 +134,7 @@ internal fun LikeAllButton(tracks: List<Track>, texts: LikeAllTexts, askToLike: 
         val on = !allLiked
         RmDialog(
             texts.dialogTitle(on), onDismiss = { confirm = false },
-            confirm = if (on) "Aimer" else "Retirer", danger = !on, busy = busy,
+            confirm = stringResource(if (on) R.string.browse_like_confirm else R.string.browse_remove), danger = !on, busy = busy,
             onConfirm = {
                 if (askToLike) { busy = true; setLiked(on) }
                 else { confirm = false; setLiked(false) }

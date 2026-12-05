@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Now playing</string>
+    <string name="widget_description">The current track, with play, previous and next</string>
+    <string name="widget_square_label">Now playing · square</string>
+    <string name="widget_square_description">The cover art up large, the current track and its buttons</string>
+    <string name="widget_idle">Nothing playing</string>
+</resources>

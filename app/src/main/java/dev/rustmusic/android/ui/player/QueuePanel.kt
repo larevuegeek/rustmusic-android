@@ -59,6 +59,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ import androidx.compose.ui.zIndex
 import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Track
+import dev.rustmusic.android.plural
 import dev.rustmusic.android.ui.components.Artwork
 import dev.rustmusic.android.ui.components.Overline
 import dev.rustmusic.android.ui.components.formatLongDuration
@@ -200,7 +202,7 @@ fun QueuePanel(modifier: Modifier = Modifier) {
     ) {
         // ─ Déjà écoutés : le début de cette file, estompé ; un tap y revient
         if (state.played.isNotEmpty()) {
-            item(key = "played-head") { SectionHead("Déjà écoutés", "${state.played.size} titres") }
+            item(key = "played-head") { SectionHead(stringResource(R.string.player_queue_played), plural(R.plurals.player_queue_tracks, state.played.size)) }
             items(state.played.size, key = { "p:" + state.played[it].index + ":" + state.played[it].value.id }) { i ->
                 val (index, track) = state.played[i]
                 TrackLine(track, Modifier.animateItem().graphicsLayer { alpha = 0.55f }, onClick = { player.skipTo(index) })
@@ -213,9 +215,9 @@ fun QueuePanel(modifier: Modifier = Modifier) {
         // ─ À suivre
         item(key = "next-head") {
             Column(Modifier.animateItem()) {
-                SectionHead("À suivre", if (state.upNext.isEmpty()) null else "${state.upNext.size} titres · ${formatLongDuration(remaining)}")
+                SectionHead(stringResource(R.string.player_queue_up_next), if (state.upNext.isEmpty()) null else "${plural(R.plurals.player_queue_tracks, state.upNext.size)} · ${formatLongDuration(remaining)}")
                 Text(
-                    if (state.upNext.isEmpty()) "Rien après ce morceau." else "Maintenez pour déplacer · glissez à gauche pour retirer",
+                    stringResource(if (state.upNext.isEmpty()) R.string.player_queue_nothing_next else R.string.player_queue_hint),
                     color = OnPlayer.copy(alpha = 0.4f), fontSize = 11.5.sp, modifier = Modifier.padding(bottom = 4.dp),
                 )
             }
@@ -266,8 +268,8 @@ fun QueuePanel(modifier: Modifier = Modifier) {
                 Icon(Icons.Rounded.History, null, tint = OnPlayer.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Historique d'écoute", color = OnPlayer, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Les 50 derniers morceaux, sur tous vos appareils", color = OnPlayer.copy(alpha = 0.45f), fontSize = 12.sp)
+                    Text(stringResource(R.string.player_queue_history), color = OnPlayer, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.player_queue_history_detail), color = OnPlayer.copy(alpha = 0.45f), fontSize = 12.sp)
                 }
                 val turn by animateFloatAsState(if (historyOpen) 180f else 0f, label = "chevron")
                 Icon(Icons.Rounded.KeyboardArrowDown, null, tint = OnPlayer.copy(alpha = 0.6f), modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = turn })
@@ -282,7 +284,7 @@ fun QueuePanel(modifier: Modifier = Modifier) {
                     }
                 }
                 list.isEmpty() -> item(key = "history-empty") {
-                    Text("Aucun morceau écouté pour l'instant.", color = OnPlayer.copy(alpha = 0.5f), fontSize = 13.sp, modifier = Modifier.padding(4.dp))
+                    Text(stringResource(R.string.player_queue_history_empty), color = OnPlayer.copy(alpha = 0.5f), fontSize = 13.sp, modifier = Modifier.padding(4.dp))
                 }
                 else -> items(list.size, key = { "r:" + list[it].path }) { i ->
                     // Un tap le joue tout de suite, inséré juste après le morceau en cours
@@ -343,7 +345,7 @@ private fun NowLine(track: Track, modifier: Modifier) {
         TrackLineContent(track) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(start = 8.dp, end = 6.dp)) {
                 Icon(painterResource(R.drawable.ph_equalizer_duotone), null, tint = Rm.colors.accentText, modifier = Modifier.size(22.dp))
-                Overline("EN COURS", fontSize = 8.5.sp, letterSpacing = 0.1.em)
+                Overline(stringResource(R.string.player_queue_now_playing), fontSize = 8.5.sp, letterSpacing = 0.1.em)
             }
         }
     }
@@ -381,7 +383,7 @@ private fun QueueCard(
                         .clip(shape).background(Rm.colors.danger.copy(alpha = if (armed) 0.95f else 0.6f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Rounded.DeleteOutline, "Retirer", tint = Color.White, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.player_queue_remove), tint = Color.White, modifier = Modifier.size(22.dp))
                 }
             }
         }

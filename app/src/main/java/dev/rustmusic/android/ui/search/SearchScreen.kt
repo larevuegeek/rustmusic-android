@@ -1,5 +1,6 @@
 package dev.rustmusic.android.ui.search
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,10 +43,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.SearchResult
 import dev.rustmusic.android.data.Track
@@ -75,8 +78,9 @@ import dev.rustmusic.android.ui.theme.Rm
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class Filter(val label: String, val type: String?) {
-    All("Tout", null), Tracks("Morceaux", "track"), Albums("Albums", "album"), Artists("Artistes", "artist")
+private enum class Filter(@StringRes val labelRes: Int, val type: String?) {
+    All(R.string.browse_tab_all, null), Tracks(R.string.browse_tab_tracks, "track"),
+    Albums(R.string.browse_tab_albums, "album"), Artists(R.string.browse_tab_artists, "artist"),
 }
 
 @Composable
@@ -144,11 +148,11 @@ fun SearchScreen() {
     }
 
     RootScaffold(
-        title = "Rechercher",
+        title = stringResource(R.string.browse_search_title),
         header = {
             SearchField(query, onChange = { query = it }, onSubmit = { focus.clearFocus() })
             if (results != null) {
-                TextTabs(Filter.entries.map { it.label }, filter.ordinal, Modifier.padding(top = 4.dp, bottom = 2.dp)) { filter = Filter.entries[it] }
+                TextTabs(Filter.entries.map { stringResource(it.labelRes) }, filter.ordinal, Modifier.padding(top = 4.dp, bottom = 2.dp)) { filter = Filter.entries[it] }
             }
         },
     ) {
@@ -157,15 +161,15 @@ fun SearchScreen() {
         val failed = error
         when {
             query.trim().length < 2 -> {
-                item(key = "genres-h", contentType = "section") { SectionHeader("Parcourir par genre") }
+                item(key = "genres-h", contentType = "section") { SectionHeader(stringResource(R.string.browse_search_browse_genres)) }
                 loadItems(genres) { list -> genreGrid(list) { nav.open(GenreRoute(it.name)) } }
             }
-            failed != null -> item(key = "failed") { EmptyState("Recherche impossible", failed, Icons.Rounded.SearchOff) }
+            failed != null -> item(key = "failed") { EmptyState(stringResource(R.string.browse_search_failed), failed, Icons.Rounded.SearchOff) }
             current == null || (searching && current.isEmpty()) -> item(key = "searching") { CenteredProgress() }
             else -> {
                 val shown = current.filter { filter.type == null || it.type == filter.type }
                 if (shown.isEmpty()) {
-                    item(key = "none") { EmptyState("Aucun résultat", "Rien ne correspond à « ${query.trim()} ».", Icons.Rounded.SearchOff) }
+                    item(key = "none") { EmptyState(stringResource(R.string.browse_search_no_result), stringResource(R.string.browse_search_no_match, query.trim()), Icons.Rounded.SearchOff) }
                 } else if (filter == Filter.All) {
                     val q = query.trim()
                     val rank = mapOf("artist" to 0, "album" to 1, "track" to 2)
@@ -175,10 +179,10 @@ fun SearchScreen() {
                             .minByOrNull { rank[it.type] ?: 3 }
                         ?: shown.first()
                     item(key = "top", contentType = "top") { TopResult(top, onOpen = { openResult(top) }, onPlay = { playResult(top) }) }
-                    listOf("artist" to "Artistes", "album" to "Albums", "track" to "Morceaux").forEach { (type, label) ->
+                    listOf("artist" to R.string.browse_tab_artists, "album" to R.string.browse_tab_albums, "track" to R.string.browse_tab_tracks).forEach { (type, label) ->
                         val group = shown.filter { it.type == type && it != top }
                         if (group.isNotEmpty()) {
-                            item(key = "h-$type", contentType = "section") { SectionHeader(label) }
+                            item(key = "h-$type", contentType = "section") { SectionHeader(stringResource(label)) }
                             resultItems(group, trackOf, ::openResult)
                         }
                     }
@@ -211,7 +215,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onSubmit: () 
         Icon(Icons.Rounded.Search, null, tint = if (focused) c.accentText else c.secondary, modifier = Modifier.size(21.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Text("Artistes, albums, morceaux…", color = c.tertiary, style = MaterialTheme.typography.bodyLarge)
+            if (query.isEmpty()) Text(stringResource(R.string.browse_search_placeholder), color = c.tertiary, style = MaterialTheme.typography.bodyLarge)
             BasicTextField(
                 value = query, onValueChange = onChange, singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.label),
@@ -223,7 +227,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onSubmit: () 
             )
         }
         if (query.isNotEmpty()) {
-            Icon(Icons.Rounded.Cancel, "Effacer", tint = c.secondary, modifier = Modifier.size(20.dp).clip(CircleShape).clickable { onChange("") })
+            Icon(Icons.Rounded.Cancel, stringResource(R.string.browse_search_clear), tint = c.secondary, modifier = Modifier.size(20.dp).clip(CircleShape).clickable { onChange("") })
         }
     }
 }
@@ -231,7 +235,12 @@ private fun SearchField(query: String, onChange: (String) -> Unit, onSubmit: () 
 /** L'identité d'un résultat dans la liste : un morceau par son chemin, le reste par son type et son id. */
 private val SearchResult.rowKey: String get() = if (type == "track" && path != null) "t:$path" else "$type-$id"
 
-private fun kindOf(r: SearchResult) = when (r.type) { "artist" -> "Artiste"; "album" -> "Album"; else -> "Morceau" }
+@StringRes
+private fun kindOf(r: SearchResult): Int = when (r.type) {
+    "artist" -> R.string.browse_kind_artist
+    "album" -> R.string.browse_kind_album
+    else -> R.string.browse_kind_track
+}
 
 /**
  * Les résultats d'un groupe : les morceaux avec les lignes de la Bibliothèque (toucher en lance
@@ -267,12 +276,12 @@ private fun TopResult(r: SearchResult, onOpen: () -> Unit, onPlay: () -> Unit) {
                     if (r.type == "artist") ArtistPortrait(r.thumbnailPath, r.title, m, rimTop = 0.26f, shadow = 16.dp)
                     else Artwork(r.thumbnailPath, r.title, m.coverShadow(RoundedCornerShape(14.dp), 16.dp), RoundedCornerShape(14.dp), icon = Icons.Rounded.Album)
                 },
-                kicker = { Overline("MEILLEUR RÉSULTAT · ${kindOf(r).uppercase()}", maxLines = 1) },
+                kicker = { Overline(stringResource(R.string.browse_search_top_result, stringResource(kindOf(r))), maxLines = 1) },
                 title = r.title,
                 subtitle = r.subtitle?.takeIf { it.isNotBlank() },
             )
             Spacer(Modifier.height(16.dp))
-            BlurredCardButton("Écouter", "Écouter", onPlay)
+            BlurredCardButton(stringResource(R.string.browse_listen), stringResource(R.string.browse_listen), onPlay)
         }
     }
 }
@@ -290,7 +299,7 @@ private fun ResultRow(r: SearchResult, onClick: () -> Unit) {
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(r.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = if (artist) "Artiste" else r.subtitle
+            val sub = if (artist) stringResource(R.string.browse_kind_artist) else r.subtitle
             if (!sub.isNullOrBlank()) Text(sub, color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

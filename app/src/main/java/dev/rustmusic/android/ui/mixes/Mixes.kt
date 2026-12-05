@@ -1,5 +1,6 @@
 package dev.rustmusic.android.ui.mixes
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.rustmusic.android.AppContainer
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.FixedMixes
 import dev.rustmusic.android.data.Mix
@@ -54,6 +57,8 @@ import dev.rustmusic.android.data.decadeMixes
 import dev.rustmusic.android.data.genreMixes
 import dev.rustmusic.android.data.key
 import dev.rustmusic.android.data.readable
+import dev.rustmusic.android.pluralStr
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.LocalProfil
 import dev.rustmusic.android.ui.MixEditorRoute
@@ -67,7 +72,6 @@ import dev.rustmusic.android.ui.components.RootScaffold
 import dev.rustmusic.android.ui.components.hueOf
 import dev.rustmusic.android.ui.components.liquidGlass
 import dev.rustmusic.android.ui.components.loadItems
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.rememberLoad
 import dev.rustmusic.android.ui.theme.Rm
 import kotlinx.coroutines.CoroutineScope
@@ -78,7 +82,7 @@ import kotlinx.coroutines.launch
 /** Lance un mix (le tirage montré sur la carte, s'il existe). */
 fun CoroutineScope.playMix(app: AppContainer, nav: Navigator, mix: Mix) = launch {
     catching { app.repository.mix(mix.kind, mix.genre, mix.decade, playlist = mix.playlist) }
-        .onSuccess { tracks -> if (tracks.isEmpty()) nav.toast("Ce mix est vide pour l'instant") else app.player.play(tracks, shuffle = false) }
+        .onSuccess { tracks -> if (tracks.isEmpty()) nav.toast(str(R.string.mix_empty_now)) else app.player.play(tracks, shuffle = false) }
         .onFailure { nav.toast(it.readable()) }
 }
 
@@ -86,7 +90,7 @@ fun Mix.route() = MixRoute(kind, title, subtitle, genre, hue, decade, playlist)
 
 /** Un de vos mix, en tuile. */
 fun Playlist.toMix() = Mix(
-    "perso", name, "Tiré chaque jour parmi ${plural(trackCount, "titre", "titres")}", "VOTRE MIX",
+    "perso", name, str(R.string.mix_custom_subtitle, pluralStr(R.plurals.mix_tracks, trackCount)), str(R.string.mix_tag_yours),
     hue = hueOf(name), playlist = id,
 )
 
@@ -111,11 +115,11 @@ fun MixesScreen() {
             val genres = async { app.repository.mixGenres() }
             val albums = catching { app.repository.albums() }.getOrDefault(emptyList())
             val byGenre = genreMixes(genres.await(), albums)
-            val daily = dailyGenreMixes(byGenre).map { it.copy(tag = "MIX DU JOUR") }
+            val daily = dailyGenreMixes(byGenre).map { it.copy(tag = str(R.string.mix_tag_daily)) }
             // L'onglet dit « QUALITÉ STUDIO » là où l'accueil dit « 24 BIT + »
             val (forgotten, hiRes, shuffle) = FixedMixes
             MixesPage(
-                forYou = daily + listOf(forgotten, hiRes.copy(tag = "QUALITÉ STUDIO")),
+                forYou = daily + listOf(forgotten, hiRes.copy(tag = str(R.string.mix_tag_studio))),
                 shuffle = shuffle,
                 yours = customs.await().map { it.toMix() },
                 genres = byGenre.filter { g -> daily.none { it.genre == g.genre } },
@@ -130,27 +134,28 @@ fun MixesScreen() {
     }
 
     RootScaffold(
-        title = "Mix",
+        title = stringResource(R.string.mix_screen_title),
         refreshing = (loaded.state as? Load.Ok)?.refreshing == true,
         onRefresh = loaded.reload,
         largeTitle = {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Renouvelés chaque jour", color = Rm.colors.secondary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 4.dp))
-                    Text("Mix", style = MaterialTheme.typography.displaySmall)
+                    Text(stringResource(R.string.mix_renewed_daily), color = Rm.colors.secondary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(vertical = 4.dp))
+                    Text(stringResource(R.string.mix_screen_title), style = MaterialTheme.typography.displaySmall)
                 }
+                val redrawAll = stringResource(R.string.mix_redraw_all)
                 Box(
                     Modifier.size(44.dp).liquidGlass(null, CircleShape, shadow = 8.dp)
-                        .clickable(onClickLabel = "Nouveaux tirages", role = Role.Button) {
+                        .clickable(onClickLabel = redrawAll, role = Role.Button) {
                             app.repository.forgetMixes()
                             draws.clear()
                             round++
-                            nav.toast("Nouveaux tirages")
+                            nav.toast(redrawAll)
                         },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Refresh, "Nouveaux tirages", tint = Rm.colors.label) }
+                ) { Icon(Icons.Rounded.Refresh, redrawAll, tint = Rm.colors.label) }
                 Spacer(Modifier.width(8.dp))
-                ProfileAvatar(profil, Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Profil et réglages") { nav.open(SettingsRoute) })
+                ProfileAvatar(profil, Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.mix_profile_settings)) { nav.open(SettingsRoute) })
             }
         },
     ) {
@@ -164,20 +169,20 @@ fun MixesScreen() {
                 if (wide) MixBanner(m, draw, modifier, onPlay = { play(m) }, onMenu = { menuFor = m to draw.orEmpty() }) { nav.open(m.route()) }
                 else MixTile(m, draw, modifier, onPlay = { play(m) }, onMenu = { menuFor = m to draw.orEmpty() }) { nav.open(m.route()) }
             }
-            fun section(title: String, description: String, mixes: List<Mix>, extra: Mix? = null) {
+            fun section(@StringRes title: Int, @StringRes description: Int, mixes: List<Mix>, extra: Mix? = null) {
                 if (mixes.isEmpty()) return
-                item(key = "h:$title") { MixSectionHeader(title, description) }
+                item(key = "h:$title") { MixSectionHeader(stringResource(title), stringResource(description)) }
                 item(key = "g:$title") { MixGrid(mixes) { m, mod -> Tile(m, mod) } }
                 if (extra != null) item(key = "x:$title") { Tile(extra, Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp), wide = true) }
             }
-            section("Pour vous", "Deux genres du jour, vos oubliés et le meilleur son", page.forYou, page.shuffle)
-            item(key = "h:yours") { MixSectionHeader("Vos mix", "Tirés chaque jour dans vos ingrédients") }
+            section(R.string.mix_section_for_you, R.string.mix_section_for_you_desc, page.forYou, page.shuffle)
+            item(key = "h:yours") { MixSectionHeader(stringResource(R.string.mix_section_yours), stringResource(R.string.mix_section_yours_desc)) }
             if (page.yours.isNotEmpty()) item(key = "g:yours") { MixGrid(page.yours) { m, mod -> Tile(m, mod) } }
             item(key = "new:yours") {
                 CreateMixBanner(Modifier.padding(start = 20.dp, end = 20.dp, top = if (page.yours.isEmpty()) 0.dp else 18.dp)) { nav.open(MixEditorRoute()) }
             }
-            section("Par genre", "Les genres de votre bibliothèque qui réunissent plusieurs artistes", page.genres)
-            section("Au fil des décennies", "Un mix par époque, tiré de vos albums", page.decades)
+            section(R.string.mix_section_genres, R.string.mix_section_genres_desc, page.genres)
+            section(R.string.mix_section_decades, R.string.mix_section_decades_desc, page.decades)
             item { Spacer(Modifier.height(12.dp)) }
         }
     }
@@ -187,11 +192,11 @@ fun MixesScreen() {
             mix.title, mix.tag, tracks,
             onRedraw = {
                 catching { app.repository.mix(mix.kind, mix.genre, mix.decade, fresh = true, playlist = mix.playlist) }
-                    .onSuccess { draws[mix.key] = it; nav.toast("Nouveau tirage pour « ${mix.title} »") }
+                    .onSuccess { draws[mix.key] = it; nav.toast(str(R.string.mix_redrawn, mix.title)) }
                     .onFailure { nav.toast(it.readable()) }
             },
             onEdit = mix.playlist?.let { id -> { nav.open(MixEditorRoute(id)) } },
-            onDelete = mix.playlist?.let { id -> { app.repository.deletePlaylist(id); draws.remove(mix.key); nav.toast("Mix supprimé") } },
+            onDelete = mix.playlist?.let { id -> { app.repository.deletePlaylist(id); draws.remove(mix.key); nav.toast(str(R.string.mix_deleted)) } },
             onDismiss = { menuFor = null },
         )
     }
@@ -231,7 +236,7 @@ private fun CreateMixBanner(modifier: Modifier, onClick: () -> Unit) {
         modifier.fillMaxWidth().clip(shape)
             .background(c.accent.copy(alpha = 0.07f))
             .border(1.dp, c.accent.copy(alpha = 0.28f), shape)
-            .clickable(onClickLabel = "Créer un mix", role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.mix_create), role = Role.Button, onClick = onClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -240,9 +245,9 @@ private fun CreateMixBanner(modifier: Modifier, onClick: () -> Unit) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text("Créer un mix", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.mix_create), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Choisissez des ingrédients : RustMusic en tire chaque jour une sélection.",
+                stringResource(R.string.mix_create_desc),
                 color = c.secondary, style = MaterialTheme.typography.bodySmall,
             )
         }

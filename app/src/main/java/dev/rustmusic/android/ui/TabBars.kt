@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
+import dev.rustmusic.android.R
 import dev.rustmusic.android.data.Reach
 import dev.rustmusic.android.ui.components.GlassSegmentedBar
 import dev.rustmusic.android.ui.components.glassPill
@@ -72,7 +74,7 @@ internal fun ReachPill(reach: Reach, haze: HazeState, onRetry: () -> Unit) {
             .padding(top = 6.dp)
             .liquidGlass(haze, RoundedCornerShape(percent = 50), shadow = 10.dp)
             .clip(RoundedCornerShape(percent = 50))
-            .clickable(onClickLabel = "Réessayer", onClick = onRetry)
+            .clickable(onClickLabel = stringResource(R.string.core_retry), onClick = onRetry)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -82,7 +84,7 @@ internal fun ReachPill(reach: Reach, haze: HazeState, onRetry: () -> Unit) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            if (offline) "Hors ligne · morceaux déjà écoutés" else "Serveur injoignable · nouvel essai…",
+            stringResource(if (offline) R.string.core_reach_offline else R.string.core_reach_server_down),
             color = c.label, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1,
         )
     }
@@ -127,7 +129,7 @@ internal fun TabBar(
             Spacer(Modifier.height(2.dp))
             // Un libellé long (« Bibliothèque ») rapetisse un peu plutôt que d'être coupé
             Text(
-                t.label, color = tint, maxLines = 1, softWrap = false,
+                stringResource(t.labelRes), color = tint, maxLines = 1, softWrap = false,
                 autoSize = TextAutoSize.StepBased(minFontSize = 8.5.sp, maxFontSize = 11.sp, stepSize = 0.25.sp),
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                 // Marge pour que le libellé reste dans les bords arrondis de la pastille active
@@ -202,7 +204,7 @@ internal fun WideTabBar(
                             Icon(t.icon, null, tint = tint, modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(9.dp))
                             Text(
-                                t.label, color = tint, fontSize = 14.sp, maxLines = 1, softWrap = false,
+                                stringResource(t.labelRes), color = tint, fontSize = 14.sp, maxLines = 1, softWrap = false,
                                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                             )
                         }

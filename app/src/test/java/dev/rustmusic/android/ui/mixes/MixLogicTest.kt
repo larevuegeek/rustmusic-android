@@ -1,8 +1,10 @@
 package dev.rustmusic.android.ui.mixes
 
+import dev.rustmusic.android.R
 import dev.rustmusic.android.album
 import dev.rustmusic.android.data.GenreMix
 import dev.rustmusic.android.data.Mix
+import dev.rustmusic.android.data.MixTexts
 import dev.rustmusic.android.data.SmartField
 import dev.rustmusic.android.data.SmartLimit
 import dev.rustmusic.android.data.SmartOperator
@@ -19,6 +21,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MixLogicTest {
+
+    /** Sans ressources Android (test JVM) : les textes des mix se lisent « id(arguments) » et « id[nombre,arguments] ». */
+    private val texts = object : MixTexts {
+        override fun text(id: Int, vararg args: Any) = "$id(${args.joinToString()})"
+        override fun count(id: Int, n: Long, vararg args: Any) = "$id[${listOf(n, *args).joinToString()}]"
+    }
 
     private val vocab = SmartVocabulary(
         fields = listOf(SmartField("genre", "text", "Genre"), SmartField("year", "number", "Année"), SmartField("favorite", "bool", "Aimé")),
@@ -88,10 +96,15 @@ class MixLogicTest {
         )
         val p = mixPreview(tracks)
         assertEquals(listOf("a", "b", "c", "d"), p.covers)
-        // Le plus présent d'abord, puis par ordre alphabétique
-        assertEquals("Miles Davis, Abbey Lincoln, Bill Evans et d'autres", p.artists)
-        assertEquals("6 titres · 1 h 0 min", p.meta)
-        assertEquals("Coltrane", mixPreview(listOf(track("1", artist = "Coltrane"))).artists)
+        // Le plus présent d'abord, puis par ordre alphabétique ; « et d'autres » au-delà de trois
+        // (les textes se font à l'affichage, dans la langue de l'app)
+        assertEquals(listOf("Miles Davis", "Abbey Lincoln", "Bill Evans"), p.artists)
+        assertTrue(p.moreArtists)
+        assertEquals(6, p.count)
+        assertEquals(3600.0, p.duration, 0.0)
+        val one = mixPreview(listOf(track("1", artist = "Coltrane")))
+        assertEquals(listOf("Coltrane"), one.artists)
+        assertEquals(false, one.moreArtists)
     }
 
     @Test fun `un mix par decennie assez fournie, la plus recente d'abord`() {
@@ -100,27 +113,28 @@ class MixLogicTest {
             (1..4).map { album("e$it", 1985) } +                         // trop peu
             (1..5).map { album("p$it", 1975, participation = true) } +  // participations : ignorées
             listOf(album("x", null), album("y", 3000))
-        val mixes = decadeMixes(albums)
-        assertEquals(listOf("Années 2010", "Années 60"), mixes.map { it.title })
+        val mixes = decadeMixes(albums, texts)
+        // « Années 2010 », mais « Années 60 »
+        assertEquals(listOf(texts.text(R.string.core_mix_decade_title, "2010"), texts.text(R.string.core_mix_decade_title, "60")), mixes.map { it.title })
         assertEquals(2010, mixes[0].decade)
-        assertEquals("6 albums de 2010 à 2019", mixes[0].subtitle)
+        assertEquals(texts.count(R.plurals.core_mix_decade_subtitle, 6, 2010, 2019), mixes[0].subtitle)
         assertEquals(4, mixes[0].covers.size)
     }
 
     @Test fun `un mix par genre seulement a partir de 10 titres`() {
         val albums = listOf(album("1", 2000, "Jazz"), album("2", 2001, "jazz"), album("3", 2002, "Rock"))
-        val mixes = genreMixes(listOf(GenreMix("Jazz", 40, 6), GenreMix("Polka", 3, 1)), albums)
+        val mixes = genreMixes(listOf(GenreMix("Jazz", 40, 6), GenreMix("Polka", 3, 1)), albums, texts)
         assertEquals(listOf("Jazz"), mixes.map { it.title })
-        assertEquals("40 titres · 6 artistes", mixes[0].subtitle)
+        assertEquals("${texts.count(R.plurals.core_tracks, 40)} · ${texts.count(R.plurals.core_artists, 6)}", mixes[0].subtitle)
         assertEquals(setOf("cover-1.jpg", "cover-2.jpg"), mixes[0].covers.toSet())
     }
 
     @Test fun `deux mix de genre par jour, pris parmi les huit premiers`() {
         val all = (1..12).map { Mix("genre", "G$it", "$it titres · 2 artistes", "GENRE", genre = "G$it", hue = 0f) }
-        val daily = dailyGenreMixes(all)
+        val daily = dailyGenreMixes(all, texts)
         assertEquals(2, daily.size)
         assertTrue(daily.all { m -> all.take(8).any { it.genre == m.genre } })
-        assertTrue(daily.all { it.subtitle == "Mix du jour · 2 artistes" })
-        assertEquals(emptyList<Mix>(), dailyGenreMixes(emptyList()))
+        assertTrue(daily.all { it.subtitle == texts.text(R.string.core_mix_daily_subtitle, "2 artistes") })
+        assertEquals(emptyList<Mix>(), dailyGenreMixes(emptyList(), texts))
     }
 }

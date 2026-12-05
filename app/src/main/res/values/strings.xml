@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">RustMusic</string>
+    <string name="app_name" translatable="false">RustMusic</string>
     <string name="widget_label">En lecture</string>
     <string name="widget_description">Le morceau en cours, avec lecture, précédent et suivant</string>
     <string name="widget_square_label">En lecture · carré</string>

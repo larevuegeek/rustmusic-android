@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.components.Overline
 import dev.rustmusic.android.ui.theme.MonoStyle
 import dev.rustmusic.android.ui.theme.Rm
@@ -150,7 +152,7 @@ private fun CodeCell(char: Char?, active: Boolean, caret: Float, modifier: Modif
 internal fun CodeHeader(onPaste: () -> Unit) {
     val c = Rm.colors
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Overline("CODE", Modifier.padding(start = 4.dp), color = c.heading)
+        Overline(stringResource(R.string.onboard_code_overline), Modifier.padding(start = 4.dp), color = c.heading)
         Spacer(Modifier.weight(1f))
         Row(
             Modifier.clip(CircleShape).clickable(onClick = onPaste).padding(horizontal = 10.dp, vertical = 5.dp),
@@ -158,7 +160,7 @@ internal fun CodeHeader(onPaste: () -> Unit) {
         ) {
             Icon(Icons.Rounded.ContentPaste, null, tint = c.accentText, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(5.dp))
-            Text("Coller", color = c.accentText, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.onboard_paste), color = c.accentText, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

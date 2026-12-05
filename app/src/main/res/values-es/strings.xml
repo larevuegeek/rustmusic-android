@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Reproduciendo</string>
+    <string name="widget_description">La pista actual, con reproducir, anterior y siguiente</string>
+    <string name="widget_square_label">Reproduciendo · cuadrado</string>
+    <string name="widget_square_description">La portada en grande, la pista actual y sus botones</string>
+    <string name="widget_idle">Nada en reproducción</string>
+</resources>

@@ -27,9 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.theme.Rm
 
 /**
@@ -55,15 +57,15 @@ fun Toolbar(
                     Text(sortLabel, color = c.soft, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     Icon(Icons.Rounded.KeyboardArrowDown, null, tint = c.secondary, modifier = Modifier.size(18.dp))
                 }
-                ChoiceMenu(menu, "Trier par", sorts, sorts.indexOf(sortLabel), onDismiss = { menu = false }) { i -> menu = false; onSort(i) }
+                ChoiceMenu(menu, stringResource(R.string.comp_sort_by), sorts, sorts.indexOf(sortLabel), onDismiss = { menu = false }) { i -> menu = false; onSort(i) }
             }
         }
         Spacer(Modifier.weight(1f))
         Text(count, color = c.secondary, style = MaterialTheme.typography.bodySmall)
         if (grid != null) {
             Spacer(Modifier.width(6.dp))
-            ViewToggle(Icons.Rounded.GridView, "Affichage en grille", grid) { onGrid(true) }
-            ViewToggle(Icons.AutoMirrored.Rounded.ViewList, "Affichage en liste", !grid) { onGrid(false) }
+            ViewToggle(Icons.Rounded.GridView, stringResource(R.string.comp_view_grid), grid) { onGrid(true) }
+            ViewToggle(Icons.AutoMirrored.Rounded.ViewList, stringResource(R.string.comp_view_list), !grid) { onGrid(false) }
         }
         actions()
     }

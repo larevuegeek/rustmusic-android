@@ -1,6 +1,7 @@
 package dev.rustmusic.android.ui.library
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,11 +39,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Album
 import dev.rustmusic.android.data.Artist
@@ -51,6 +54,9 @@ import dev.rustmusic.android.data.LibraryPin
 import dev.rustmusic.android.data.Playlist
 import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.pluralStr
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.AlbumRoute
 import dev.rustmusic.android.ui.ArtistRoute
 import dev.rustmusic.android.ui.GenreRoute
@@ -75,7 +81,6 @@ import dev.rustmusic.android.ui.components.gridColumns
 import dev.rustmusic.android.ui.components.initial
 import dev.rustmusic.android.ui.components.liquidGlass
 import dev.rustmusic.android.ui.components.loadItems
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.rememberLoad
 import dev.rustmusic.android.ui.components.rememberSessionKey
 import dev.rustmusic.android.ui.components.sortedByKey
@@ -85,11 +90,18 @@ import kotlinx.coroutines.launch
 
 // ─── Racine de l'onglet ───
 
-private enum class Section(val label: String) { Albums("Albums"), Artists("Artistes"), Songs("Morceaux"), Playlists("Playlists"), Genres("Genres"), Folders("Dossiers") }
+private enum class Section(@StringRes val labelRes: Int) {
+    Albums(R.string.library_section_albums), Artists(R.string.library_section_artists), Songs(R.string.library_section_songs),
+    Playlists(R.string.library_section_playlists), Genres(R.string.library_section_genres), Folders(R.string.library_section_folders),
+}
 
-private enum class GenreSort(val label: String) { Tracks("Nombre de titres"), Albums("Nombre d'albums"), Name("Nom") }
+private enum class GenreSort(@StringRes val labelRes: Int) {
+    Tracks(R.string.library_sort_track_count), Albums(R.string.library_sort_album_count), Name(R.string.library_sort_name),
+}
 
-private enum class PlaylistSort(val label: String) { Order("Ordre"), Name("Nom"), Tracks("Nombre de titres"), Duration("Durée") }
+private enum class PlaylistSort(@StringRes val labelRes: Int) {
+    Order(R.string.library_sort_order), Name(R.string.library_sort_name), Tracks(R.string.library_sort_track_count), Duration(R.string.library_sort_duration),
+}
 
 // Le plus grand d'abord, puis par nom
 private val CountThenName = compareByDescending<Pair<Long, String>> { it.first }.thenBy { it.second }
@@ -101,13 +113,15 @@ private fun List<Playlist>.sortedFor(sort: PlaylistSort): List<Playlist> = when 
     PlaylistSort.Duration -> sortedByKey(CountThenName) { it.duration to it.name.lowercase() }
 }
 
-private enum class SongSort(val label: String, val key: String, val dir: String) {
-    Title("Titre", "title", "asc"), Artist("Artiste", "artist", "asc"), Album("Album", "album", "asc"),
-    Recent("Ajout récent", "created_at", "desc"), Year("Année", "year", "desc"),
-    Played("Plus écoutés", "play_count", "desc"), Quality("Qualité", "quality", "desc"),
+private enum class SongSort(@StringRes val labelRes: Int, val key: String, val dir: String) {
+    Title(R.string.library_sort_title, "title", "asc"), Artist(R.string.library_sort_artist, "artist", "asc"), Album(R.string.library_sort_album, "album", "asc"),
+    Recent(R.string.library_sort_recent, "created_at", "desc"), Year(R.string.library_sort_year, "year", "desc"),
+    Played(R.string.library_sort_most_played, "play_count", "desc"), Quality(R.string.library_sort_quality, "quality", "desc"),
 }
 
-private enum class ArtistSort(val label: String) { Name("Nom"), Tracks("Nombre de titres"), Albums("Nombre d'albums") }
+private enum class ArtistSort(@StringRes val labelRes: Int) {
+    Name(R.string.library_sort_name), Tracks(R.string.library_sort_track_count), Albums(R.string.library_sort_album_count),
+}
 
 @Composable
 fun LibraryScreen() = LibraryContent(null)
@@ -209,7 +223,7 @@ private fun LibraryContent(fixed: Section?) {
     } else null
     val folders = folderView?.let { view -> remember(view, folderSort) { view.folders.sortedFor(folderSort) } }
 
-    val title = fixed?.label ?: "Bibliothèque"
+    val title = stringResource(fixed?.labelRes ?: R.string.library_title)
     RootScaffold(
         title = title,
         state = listState,
@@ -238,11 +252,11 @@ private fun LibraryContent(fixed: Section?) {
                 }
                 if (fixed == null || fixed == Section.Playlists) Box(
                     Modifier.size(44.dp).liquidGlass(null, CircleShape, shadow = 8.dp)
-                        .clickable(onClickLabel = "Nouvelle playlist", role = Role.Button) { creating = true },
+                        .clickable(onClickLabel = stringResource(R.string.library_new_playlist), role = Role.Button) { creating = true },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Add, "Nouvelle playlist", tint = Rm.colors.label) }
+                ) { Icon(Icons.Rounded.Add, stringResource(R.string.library_new_playlist), tint = Rm.colors.label) }
                 Spacer(Modifier.width(8.dp))
-                ProfileAvatar(profil, Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Profil et réglages") { nav.open(SettingsRoute) })
+                ProfileAvatar(profil, Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.library_profile_settings)) { nav.open(SettingsRoute) })
             }
         },
     ) {
@@ -262,9 +276,11 @@ private fun LibraryContent(fixed: Section?) {
                 val layout = albumGroups ?: return@loadItems
                 val count = layout.size
                 item(key = "toolbar", contentType = "toolbar") {
-                    Toolbar(plural(count.toLong(), "album", "albums"), sort.label, AlbumSort.entries.map { it.label }, { sort = AlbumSort.entries[it] }, grid, onGrid = { grid = it })
+                    Toolbar(plural(R.plurals.library_albums, count), stringResource(sort.labelRes), AlbumSort.entries.map { stringResource(it.labelRes) }, { sort = AlbumSort.entries[it] }, grid, onGrid = { grid = it })
                 }
-                if (count == 0) item { EmptyState("Aucun album", "Lancez un scan depuis l'interface web du serveur.", Icons.Rounded.Album) }
+                if (count == 0) item {
+                    EmptyState(stringResource(R.string.library_empty_albums_title), stringResource(R.string.library_empty_albums_text), Icons.Rounded.Album)
+                }
                 albumItems(layout, letterIndex, endPadding = if (albumLetter(sort) != null) 30.dp else 20.dp) { nav.open(AlbumRoute(it.libraryId, it.id)) }
             }
             Section.Artists -> loadItems(artists) { (libraryId, _) ->
@@ -272,7 +288,7 @@ private fun LibraryContent(fixed: Section?) {
                 val count = layout.size
                 item(key = "toolbar", contentType = "toolbar") {
                     Toolbar(
-                        plural(count.toLong(), "artiste", "artistes"), artistSort.label, ArtistSort.entries.map { it.label },
+                        plural(R.plurals.library_artists, count), stringResource(artistSort.labelRes), ArtistSort.entries.map { stringResource(it.labelRes) },
                         { artistSort = ArtistSort.entries[it] }, artistGrid,
                         onGrid = { artistGrid = it },
                     )
@@ -285,12 +301,12 @@ private fun LibraryContent(fixed: Section?) {
                 item(key = "songs-start") {
                     LaunchedEffect(songs) { songs.loadMore() }
                     Toolbar(
-                        if (songs.total > 0) plural(songs.total.toLong(), "morceau", "morceaux") else "",
-                        songSort.label, SongSort.entries.map { it.label }, { songSort = SongSort.entries[it] }, null, {},
+                        if (songs.total > 0) plural(R.plurals.library_songs, songs.total) else "",
+                        stringResource(songSort.labelRes), SongSort.entries.map { stringResource(it.labelRes) }, { songSort = SongSort.entries[it] }, null, {},
                     ) {
                         Spacer(Modifier.width(8.dp))
                         CompactPlayShuffle(
-                            "Lire", "Lecture aléatoire",
+                            stringResource(R.string.library_play), stringResource(R.string.library_shuffle),
                             onPlay = { scope.playAllSongs(app, nav, songs) }, onShuffle = { scope.shuffleAll(app, nav) },
                         )
                     }
@@ -301,22 +317,24 @@ private fun LibraryContent(fixed: Section?) {
                 val list = playlistList ?: return@loadItems
                 item(key = "toolbar", contentType = "toolbar") {
                     Toolbar(
-                        plural(list.size + 1L, "playlist", "playlists"), playlistSort.label, PlaylistSort.entries.map { it.label },
+                        plural(R.plurals.library_playlists, list.size + 1), stringResource(playlistSort.labelRes), PlaylistSort.entries.map { stringResource(it.labelRes) },
                         { playlistSort = PlaylistSort.entries[it] }, playlistGrid, onGrid = { playlistGrid = it },
                     )
                 }
-                val likedSub = if (likedPaths.isEmpty()) "Vos favoris" else plural(likedPaths.size.toLong(), "titre", "titres")
+                val likedSub = if (likedPaths.isEmpty()) str(R.string.library_liked_subtitle) else pluralStr(R.plurals.library_tracks, likedPaths.size.toLong())
                 if (playlistGrid) playlistSleeves(list, covers, likedSub, nav, sleevesWidth) else playlistRows(list, covers, likedSub, nav)
             }
             Section.Genres -> loadItems(genres) {
                 val list = genreList ?: return@loadItems
                 item(key = "toolbar", contentType = "toolbar") {
                     Toolbar(
-                        plural(list.size.toLong(), "genre", "genres"), genreSort.label, GenreSort.entries.map { it.label },
+                        plural(R.plurals.library_genres, list.size), stringResource(genreSort.labelRes), GenreSort.entries.map { stringResource(it.labelRes) },
                         { genreSort = GenreSort.entries[it] }, genreGrid, onGrid = { genreGrid = it },
                     )
                 }
-                if (list.isEmpty()) item { EmptyState("Aucun genre", "Les genres viennent des tags de vos fichiers.", Icons.Rounded.MusicNote) }
+                if (list.isEmpty()) item {
+                    EmptyState(stringResource(R.string.library_empty_genres_title), stringResource(R.string.library_empty_genres_text), Icons.Rounded.MusicNote)
+                }
                 if (genreGrid) genreGrid(list) { nav.open(GenreRoute(it.name)) }
                 else items(list.size, key = { "gl-" + list[it].name }, contentType = { "genre-row" }) { i -> GenreRow(list[i]) { nav.open(GenreRoute(list[i].name)) } }
             }
@@ -326,7 +344,7 @@ private fun LibraryContent(fixed: Section?) {
                         val path = view.path ?: return@FolderBar
                         scope.launch {
                             catching { app.repository.folderTracks(path) }
-                                .onSuccess { if (it.isNotEmpty()) app.player.play(it, shuffle = shuffle) else nav.toast("Aucun morceau dans ce dossier") }
+                                .onSuccess { if (it.isNotEmpty()) app.player.play(it, shuffle = shuffle) else nav.toast(str(R.string.library_folder_no_tracks)) }
                                 .onFailure { nav.toast(it.readable()) }
                         }
                     }
@@ -385,4 +403,4 @@ private fun PinItem(title: String, onClick: () -> Unit, art: @Composable () -> U
  */
 @Composable
 private fun SectionTabs(selected: Section, onSelect: (Section) -> Unit) =
-    TextTabs(Section.entries.map { it.label }, selected.ordinal) { onSelect(Section.entries[it]) }
+    TextTabs(Section.entries.map { stringResource(it.labelRes) }, selected.ordinal) { onSelect(Section.entries[it]) }

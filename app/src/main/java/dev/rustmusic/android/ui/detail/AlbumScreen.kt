@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,12 +42,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Album
 import dev.rustmusic.android.data.AppJson
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.unwrap
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.AlbumRoute
 import dev.rustmusic.android.ui.ArtistRoute
 import dev.rustmusic.android.ui.LocalNavigator
@@ -62,10 +67,10 @@ import dev.rustmusic.android.ui.components.PlaylistPicker
 import dev.rustmusic.android.ui.components.SectionHeader
 import dev.rustmusic.android.ui.components.Separator
 import dev.rustmusic.android.ui.components.TrackRow
+import dev.rustmusic.android.ui.components.formatCount
 import dev.rustmusic.android.ui.components.formatKhz
 import dev.rustmusic.android.ui.components.kbps
 import dev.rustmusic.android.ui.components.loadItems
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.quality
 import dev.rustmusic.android.ui.components.rememberLoad
 import dev.rustmusic.android.ui.theme.MonoStyle
@@ -76,6 +81,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 private data class AlbumPage(
@@ -155,13 +161,13 @@ fun AlbumScreen(route: AlbumRoute) {
             item(key = "footer", contentType = "footer") { AlbumFooter(album, tracks) }
             if (page.more.isNotEmpty()) {
                 item(key = "more", contentType = "carousel") {
-                    SectionHeader("Autres albums de ${album.artist}", onSeeAll = album.artistId?.let { id -> { nav.open(ArtistRoute(route.libraryId, id)) } })
+                    SectionHeader(stringResource(R.string.browse_album_more_by, album.artist), onSeeAll = album.artistId?.let { id -> { nav.open(ArtistRoute(route.libraryId, id)) } })
                     AlbumCarousel(page.more, showArtist = false) { nav.open(AlbumRoute(it.libraryId, it.id)) }
                 }
             }
             if (page.similar.isNotEmpty()) {
                 item(key = "similar", contentType = "carousel") {
-                    SectionHeader("Albums similaires")
+                    SectionHeader(stringResource(R.string.browse_album_similar))
                     AlbumCarousel(page.similar, showArtist = true) { nav.open(AlbumRoute(it.libraryId, it.id)) }
                 }
             }
@@ -288,15 +294,17 @@ private fun AlbumQualityTag(tracks: List<Track>) {
 /** En haut à droite : aimer tout l'album (cœur) et le menu de l'album. */
 @Composable
 private fun LikeAndMore(page: AlbumPage, onMore: () -> Unit) {
-    val title = page.album.title
+    val count = page.tracks.size
+    val unlikeTitle = stringResource(R.string.browse_album_unlike_title)
+    val unlikeText = pluralStringResource(R.plurals.browse_album_unlike_text, count, formatCount(count.toLong()), page.album.title)
     TopActions(onMore) {
         LikeAllButton(
             page.tracks,
             LikeAllTexts(
-                likeLabel = "Aimer l'album",
-                dialogTitle = { "Retirer l'album des titres aimés ?" },
-                dialogText = { "Les ${page.tracks.size} titres de « $title » ne seront plus dans vos titres aimés." },
-                done = { like -> if (like) "Album ajouté aux titres aimés" else "Album retiré des titres aimés" },
+                likeLabel = stringResource(R.string.browse_album_like),
+                dialogTitle = { unlikeTitle },
+                dialogText = { unlikeText },
+                done = { like -> str(if (like) R.string.browse_album_liked else R.string.browse_album_unliked) },
             ),
             askToLike = false,
         )
@@ -311,9 +319,9 @@ private fun DiscHeader(disc: Int, count: Int) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.Album, null, tint = c.accentText, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
-        Overline("DISQUE $disc")
+        Overline(stringResource(R.string.browse_album_disc, disc))
         Spacer(Modifier.width(8.dp))
-        Text(plural(count.toLong(), "titre", "titres"), color = c.secondary, style = MaterialTheme.typography.bodySmall)
+        Text(plural(R.plurals.browse_tracks, count), color = c.secondary, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -322,14 +330,15 @@ private fun DiscHeader(disc: Int, count: Int) {
 private fun AlbumFooter(album: Album, tracks: List<Track>) {
     val c = Rm.colors
     val info = remember(tracks) { releaseInfo(tracks) }
-    val released = info.date?.let { "Sorti le ${it.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRANCE))}" }
-        ?: album.year?.let { "Sorti en $it" }
-    val lines = listOfNotNull(released, info.label?.let { "Label : $it" }, info.copyright)
+    // La date longue dans la langue de l'app : « 5 mars 2001 », « March 5, 2001 »…
+    val released = info.date?.let { stringResource(R.string.browse_album_released_on, it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(Locale.getDefault()))) }
+        ?: album.year?.let { stringResource(R.string.browse_album_released_in, it) }
+    val lines = listOfNotNull(released, info.label?.let { stringResource(R.string.browse_album_label, it) }, info.copyright)
     if (lines.isEmpty() && album.notes.isNullOrBlank()) return
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp)) {
         lines.forEach { Text(it, color = c.secondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 1.dp)) }
         album.notes?.takeIf { it.isNotBlank() }?.let {
-            Overline("À PROPOS", Modifier.padding(top = 22.dp, bottom = 6.dp))
+            Overline(stringResource(R.string.browse_album_about), Modifier.padding(top = 22.dp, bottom = 6.dp))
             Text(it, color = c.soft, style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -377,17 +386,17 @@ private fun AlbumMenuSheet(album: Album, tracks: List<Track>, onDismiss: () -> U
     val nav = LocalNavigator.current
     var pickPlaylist by remember { mutableStateOf(false) }
     CollectionMenuSheet(
-        album.title, listOfNotNull(album.artist, plural(tracks.size.toLong(), "titre", "titres")).joinToString(" · "), tracks,
-        nextToast = "L'album sera lu ensuite", queueToast = "Album ajouté à la file d'attente",
+        album.title, listOfNotNull(album.artist, plural(R.plurals.browse_tracks, tracks.size)).joinToString(" · "), tracks,
+        nextToast = stringResource(R.string.browse_album_next_toast), queueToast = stringResource(R.string.browse_album_queue_toast),
         onDismiss = onDismiss, queue = !pickPlaylist, oneLineSubtitle = true,
         art = { m -> Artwork(album.cover, album.title, m, RoundedCornerShape(8.dp)) },
     ) {
         if (!pickPlaylist) {
             Grouped {
-                MenuRow("Ajouter à une playlist…", Icons.AutoMirrored.Rounded.PlaylistAdd) { pickPlaylist = true }
+                MenuRow(stringResource(R.string.browse_add_to_playlist), Icons.AutoMirrored.Rounded.PlaylistAdd) { pickPlaylist = true }
                 if (album.artistId != null) {
                     Separator(start = 52.dp)
-                    MenuRow("Voir l'artiste", Icons.Rounded.Person) { close { nav.open(ArtistRoute(album.libraryId, album.artistId)) } }
+                    MenuRow(stringResource(R.string.browse_view_artist), Icons.Rounded.Person) { close { nav.open(ArtistRoute(album.libraryId, album.artistId)) } }
                 }
             }
         } else {
@@ -397,8 +406,8 @@ private fun AlbumMenuSheet(album: Album, tracks: List<Track>, onDismiss: () -> U
 }
 
 private fun typeLabel(type: String): String = when (type.lowercase()) {
-    "single" -> "Single"
+    "single" -> str(R.string.browse_type_single)
     "ep" -> "EP"
-    "compilation" -> "Compilation"
-    else -> "Album"
+    "compilation" -> str(R.string.browse_type_compilation)
+    else -> str(R.string.browse_kind_album)
 }

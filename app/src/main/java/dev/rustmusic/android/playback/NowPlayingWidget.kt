@@ -230,7 +230,7 @@ open class NowPlayingWidget : AppWidgetProvider() {
                     setInt(R.id.widget_fade, "setColorFilter", tint)
                 }
                 setImageViewResource(R.id.widget_play_icon, if (s.playing) R.drawable.ic_w_pause else R.drawable.ic_w_play)
-                setContentDescription(R.id.widget_play, if (s.playing) "Pause" else "Lecture")
+                setContentDescription(R.id.widget_play, context.getString(if (s.playing) R.string.core_widget_pause else R.string.core_widget_play))
                 setInt(R.id.widget_play_bg, "setColorFilter", accent)
                 setOnClickPendingIntent(R.id.widget_open, openApp(context, s.loaded))
                 setOnClickPendingIntent(R.id.widget_art, openApp(context, s.loaded))

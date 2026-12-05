@@ -22,9 +22,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.theme.Rm
 
 // ─── Titres ───
@@ -43,7 +45,7 @@ fun LargeTitle(text: String, modifier: Modifier = Modifier, trailing: @Composabl
 
 /** Titre de section, extra-gras et serré comme les titres de page, avec un lien « Tout voir » éventuel. */
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String = "Tout voir", onSeeAll: (() -> Unit)? = null) {
+fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String = stringResource(R.string.comp_see_all), onSeeAll: (() -> Unit)? = null) {
     Row(
         modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 28.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

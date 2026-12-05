@@ -5,16 +5,12 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import retrofit2.HttpException
-import retrofit2.Response
-import java.io.IOException
 
 class ModelsJsonTest {
 
@@ -66,12 +62,8 @@ class ModelsJsonTest {
         env.requireValid() // une écriture n'attend rien : pas d'erreur
     }
 
-    @Test fun `les erreurs se disent en francais`() {
-        fun http(code: Int) = HttpException(Response.error<Any>(code, "".toResponseBody()))
-        assertEquals("Session expirée, reconnectez-vous", http(401).readable())
-        assertEquals("Introuvable", http(404).readable())
-        assertEquals("Erreur du serveur (500)", http(500).readable())
-        assertEquals("Serveur injoignable. Vérifiez votre connexion.", IOException("timeout").readable())
+    // Les autres messages d'erreur viennent des ressources traduites : pas de test JVM sans Application
+    @Test fun `le message du serveur est rendu tel quel`() {
         assertEquals("Refusé", ApiException("Refusé").readable())
     }
 

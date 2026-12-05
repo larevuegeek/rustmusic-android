@@ -14,13 +14,13 @@
         android:paddingBottom="9dp"
         android:scaleType="fitCenter"
         android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Précédent"
+        android:contentDescription="@string/core_widget_previous"
         android:src="@drawable/ic_w_prev" />
     <FrameLayout
         android:id="@+id/widget_play"
         android:layout_width="54dp"
         android:layout_height="54dp"
-        android:contentDescription="Lecture">
+        android:contentDescription="@string/core_widget_play">
         <ImageView
             android:id="@+id/widget_play_bg"
             android:layout_width="match_parent"
@@ -45,6 +45,6 @@
         android:paddingBottom="9dp"
         android:scaleType="fitCenter"
         android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Suivant"
+        android:contentDescription="@string/core_widget_next"
         android:src="@drawable/ic_w_next" />
 </LinearLayout>

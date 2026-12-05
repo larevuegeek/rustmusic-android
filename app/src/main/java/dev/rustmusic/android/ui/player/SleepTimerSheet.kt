@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -51,8 +52,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.playback.SleepTimer
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.components.Grouped
 import dev.rustmusic.android.ui.components.MenuRow
@@ -111,7 +115,7 @@ internal fun SleepButton(onClick: () -> Unit) {
     val left = remaining(timer)
     val t = timer
     if (t == null) {
-        GlassCircle(Icons.Rounded.Bedtime, "Minuterie", onClick, iconSize = 20.dp)
+        GlassCircle(Icons.Rounded.Bedtime, stringResource(R.string.player_sleep_title), onClick, iconSize = 20.dp)
         return
     }
     val accent = Rm.colors.accent
@@ -126,11 +130,11 @@ internal fun SleepButton(onClick: () -> Unit) {
         Modifier
             .size(42.dp)
             .liquidGlass(LocalPlayerGlass.current, CircleShape, shadow = 14.dp)
-            .clickable(onClickLabel = "Minuterie", role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.player_sleep_title), role = Role.Button, onClick = onClick)
             .progressRing({ fraction }, color = accent, trackColor = accent.copy(alpha = 0.18f), inset = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (t == SleepTimer.EndOfTrack) Icon(Icons.Rounded.Bedtime, "Minuterie : fin du morceau", tint = accent, modifier = Modifier.size(18.dp))
+        if (t == SleepTimer.EndOfTrack) Icon(Icons.Rounded.Bedtime, stringResource(R.string.player_sleep_end_of_track_description), tint = accent, modifier = Modifier.size(18.dp))
         else Text(short(left ?: 0), color = OnPlayer, fontFamily = MonoFamily, fontSize = 11.sp, letterSpacing = (-0.3).sp, maxLines = 1)
     }
 }
@@ -153,17 +157,17 @@ internal fun SleepTimerSheet(onDismiss: () -> Unit) {
             if (custom) {
                 CustomDuration(session.sleepCustomMin, onBack = { custom = false }) { min ->
                     scope.launch { app.store.update { it.copy(sleepCustomMin = min) } }
-                    player.sleepIn(min); close { nav.toast("Arrêt dans ${label(min)}") }
+                    player.sleepIn(min); close { nav.toast(str(R.string.player_sleep_stops_in, label(min))) }
                 }
                 return@Column
             }
             Column(Modifier.padding(20.dp)) {
-                Text("Minuterie", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.player_sleep_title), style = MaterialTheme.typography.titleMedium)
                 Text(
                     when (val t = timer) {
-                        is SleepTimer.At -> "Arrêt dans ${clock(left ?: (t.endsAtMs - System.currentTimeMillis()))}, à ${time.format(Date(t.endsAtMs))}"
-                        SleepTimer.EndOfTrack -> "Arrêt à la fin du morceau"
-                        null -> "La musique s'arrête doucement à l'heure choisie."
+                        is SleepTimer.At -> stringResource(R.string.player_sleep_stops_in_at, clock(left ?: (t.endsAtMs - System.currentTimeMillis())), time.format(Date(t.endsAtMs)))
+                        SleepTimer.EndOfTrack -> stringResource(R.string.player_sleep_stops_at_end)
+                        null -> stringResource(R.string.player_sleep_explanation)
                     },
                     color = if (timer != null) Rm.colors.accentText else Rm.colors.secondary,
                     style = MaterialTheme.typography.bodySmall,
@@ -173,11 +177,11 @@ internal fun SleepTimerSheet(onDismiss: () -> Unit) {
             if (timer != null) {
                 Grouped {
                     if (timer is SleepTimer.At) {
-                        MenuRow("Ajouter 5 minutes", Icons.Rounded.MoreTime) { player.extendSleep(5) }
+                        MenuRow(stringResource(R.string.player_sleep_add_5_minutes), Icons.Rounded.MoreTime) { player.extendSleep(5) }
                         Separator(start = 52.dp)
                     }
-                    MenuRow("Désactiver", Icons.Rounded.Close, tint = Rm.colors.danger) {
-                        player.cancelSleep(); close { nav.toast("Minuterie désactivée") }
+                    MenuRow(stringResource(R.string.player_sleep_turn_off), Icons.Rounded.Close, tint = Rm.colors.danger) {
+                        player.cancelSleep(); close { nav.toast(str(R.string.player_sleep_turned_off)) }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -187,21 +191,21 @@ internal fun SleepTimerSheet(onDismiss: () -> Unit) {
                 Durations.forEachIndexed { i, min ->
                     if (i > 0) Separator(start = 16.dp)
                     Choice(
-                        if (min < 60) "$min minutes" else if (min == 60) "1 heure" else label(min),
+                        if (min < 60) plural(R.plurals.player_sleep_minutes, min) else if (min == 60) stringResource(R.string.player_sleep_one_hour) else labelText(min),
                         time.format(Date(System.currentTimeMillis() + min * 60_000L)),
-                    ) { player.sleepIn(min); close { nav.toast("Arrêt dans ${label(min)}") } }
+                    ) { player.sleepIn(min); close { nav.toast(str(R.string.player_sleep_stops_in, label(min))) } }
                 }
                 Separator(start = 16.dp)
-                Choice("Fin du morceau", null, selected = timer == SleepTimer.EndOfTrack) {
-                    player.sleepAtEndOfTrack(); close { nav.toast("Arrêt à la fin du morceau") }
+                Choice(stringResource(R.string.player_sleep_end_of_track), null, selected = timer == SleepTimer.EndOfTrack) {
+                    player.sleepAtEndOfTrack(); close { nav.toast(str(R.string.player_sleep_stops_at_end)) }
                 }
                 Separator(start = 16.dp)
                 Row(
                     Modifier.fillMaxWidth().clickable { custom = true }.padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Personnalisée", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Text(label(session.sleepCustomMin), color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.player_sleep_custom), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(labelText(session.sleepCustomMin), color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Rm.colors.secondary, modifier = Modifier.size(20.dp))
                 }
             }
@@ -217,17 +221,24 @@ private fun Choice(text: String, until: String?, selected: Boolean = false, onCl
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        if (until != null) Text("jusqu'à $until", color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
+        if (until != null) Text(stringResource(R.string.player_sleep_until, until), color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
         if (selected) Icon(Icons.Rounded.Check, null, tint = Rm.colors.accent, modifier = Modifier.size(20.dp))
     }
 }
 
-/** « 20 min », « 1 h », « 1 h 15 ». */
-private fun label(min: Int) = when {
-    min < 60 -> "$min min"
-    min % 60 == 0 -> "${min / 60} h"
-    else -> "${min / 60} h ${"%02d".format(min % 60)}"
+/** « 20 min », « 1 h », « 1 h 15 » : le texte et ses nombres. */
+private fun labelRes(min: Int): Pair<Int, Array<Any>> = when {
+    min < 60 -> R.string.player_sleep_duration_min to arrayOf(min)
+    min % 60 == 0 -> R.string.player_sleep_duration_hours to arrayOf(min / 60)
+    else -> R.string.player_sleep_duration_hours_min to arrayOf(min / 60, min % 60)
 }
+
+/** La durée, hors de Compose (les toasts). */
+private fun label(min: Int): String = labelRes(min).let { (id, args) -> str(id, *args) }
+
+/** La durée, dans un écran. */
+@Composable
+private fun labelText(min: Int): String = labelRes(min).let { (id, args) -> stringResource(id, *args) }
 
 /** Pas du réglage : 5 min jusqu'à 2 h, puis 15 min (jusqu'à 12 h). */
 private fun stepUp(min: Int) = (if (min < 120) min + 5 else min + 15).coerceAtMost(720)
@@ -244,28 +255,28 @@ private fun CustomDuration(initial: Int, onBack: () -> Unit, onStart: (Int) -> U
     Column {
         Row(Modifier.padding(start = 8.dp, end = 20.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = "Retour", onClick = onBack),
+                Modifier.size(40.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.player_back), onClick = onBack),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "Retour", tint = Rm.colors.label, modifier = Modifier.size(26.dp)) }
+            ) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.player_back), tint = Rm.colors.label, modifier = Modifier.size(26.dp)) }
             Spacer(Modifier.width(4.dp))
-            Text("Durée personnalisée", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.player_sleep_custom_title), style = MaterialTheme.typography.titleMedium)
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StepButton(Icons.Rounded.Remove, "Moins", enabled = min > 5) { min = stepDown(min) }
+            StepButton(Icons.Rounded.Remove, stringResource(R.string.player_sleep_less), enabled = min > 5) { min = stepDown(min) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label(min), fontFamily = DisplayFamily, fontSize = 40.sp, color = Rm.colors.label, maxLines = 1)
+                Text(labelText(min), fontFamily = DisplayFamily, fontSize = 40.sp, color = Rm.colors.label, maxLines = 1)
                 Text(
-                    "jusqu'à ${time.format(Date(System.currentTimeMillis() + min * 60_000L))}",
+                    stringResource(R.string.player_sleep_until, time.format(Date(System.currentTimeMillis() + min * 60_000L))),
                     color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            StepButton(Icons.Rounded.Add, "Plus", enabled = min < 720) { min = stepUp(min) }
+            StepButton(Icons.Rounded.Add, stringResource(R.string.player_sleep_more), enabled = min < 720) { min = stepUp(min) }
         }
         PrimaryButton(
-            "Lancer la minuterie", Icons.Rounded.Bedtime, onClick = { onStart(min) },
+            stringResource(R.string.player_sleep_start), Icons.Rounded.Bedtime, onClick = { onStart(min) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
         )
     }

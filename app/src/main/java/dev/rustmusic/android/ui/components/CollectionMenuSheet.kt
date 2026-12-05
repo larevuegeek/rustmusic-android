@@ -17,8 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.ui.LocalNavigator
@@ -38,7 +40,7 @@ fun CollectionMenuSheet(
     nextToast: String,
     onDismiss: () -> Unit,
     art: @Composable (Modifier) -> Unit,
-    queueToast: String = "Ajouté à la file d'attente",
+    queueToast: String = stringResource(R.string.comp_added_to_queue),
     queue: Boolean = true,
     playRow: Boolean = false,
     oneLineSubtitle: Boolean = false,
@@ -62,14 +64,14 @@ fun CollectionMenuSheet(
             if (queue) {
                 Grouped {
                     if (playRow) {
-                        MenuRow("Lire", Icons.Rounded.PlayArrow) { app.player.play(tracks); close() }
+                        MenuRow(stringResource(R.string.comp_play), Icons.Rounded.PlayArrow) { app.player.play(tracks); close() }
                         Separator(start = 52.dp)
                     }
-                    MenuRow("Lire ensuite", Icons.Rounded.SubdirectoryArrowRight) {
+                    MenuRow(stringResource(R.string.comp_play_next), Icons.Rounded.SubdirectoryArrowRight) {
                         app.player.playNext(tracks); close { nav.toast(nextToast) }
                     }
                     Separator(start = 52.dp)
-                    MenuRow("Ajouter à la file d'attente", Icons.AutoMirrored.Rounded.QueueMusic) {
+                    MenuRow(stringResource(R.string.comp_add_to_queue), Icons.AutoMirrored.Rounded.QueueMusic) {
                         app.player.addToQueue(tracks); close { nav.toast(queueToast) }
                     }
                 }

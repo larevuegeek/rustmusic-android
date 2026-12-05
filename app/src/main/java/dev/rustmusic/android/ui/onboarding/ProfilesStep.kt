@@ -37,12 +37,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Profil
 import dev.rustmusic.android.ui.components.ProfileLabel
@@ -64,7 +66,10 @@ internal fun ProfilesStep(step: Step.Profiles, vm: OnboardingViewModel) {
 private fun ProfilesVinyl(profils: List<Profil>, serverName: String?, serverUrl: String?, onChoose: (Profil) -> Unit, onChange: () -> Unit) {
     val many = profils.size > 4
     if (!many) Logo()
-    Title("Qui écoute ?", "Choisissez votre disque : chaque profil garde ses favoris, ses playlists et son historique.", eyebrow = "Bienvenue")
+    Title(
+        stringResource(R.string.onboard_profiles_title), stringResource(R.string.onboard_profiles_subtitle),
+        eyebrow = stringResource(R.string.onboard_profiles_eyebrow),
+    )
     // Un seul choix à la fois : pendant qu'un disque tourne, les autres ne répondent plus
     var picked by remember { mutableStateOf<Long?>(null) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -112,7 +117,7 @@ private fun VinylProfile(profil: Profil, size: Dp, enabled: Boolean, onPick: () 
         modifier
             .width(size)
             .graphicsLayer { alpha = dim }
-            .clickable(interaction, indication = null, enabled = enabled && !spin.isRunning, onClickLabel = "Choisir ce profil") {
+            .clickable(interaction, indication = null, enabled = enabled && !spin.isRunning, onClickLabel = stringResource(R.string.onboard_choose_profile)) {
                 onPick()
                 scope.launch {
                     spin.animateTo(540f, tween(900, easing = FastOutSlowInEasing))
@@ -148,7 +153,7 @@ private fun AdminBadge() {
     ) {
         Icon(Icons.Rounded.WorkspacePremium, null, tint = Gold, modifier = Modifier.size(13.dp))
         Spacer(Modifier.width(5.dp))
-        Text("Admin", color = Gold, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
+        Text(stringResource(R.string.onboard_admin), color = Gold, style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold))
     }
 }
 

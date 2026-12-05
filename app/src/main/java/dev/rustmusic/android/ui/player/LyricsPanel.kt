@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -78,14 +79,14 @@ fun LyricsPanel(track: Track, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(top = 6.dp).fadeEdges()) {
         when {
             loaded == null -> CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), color = OnPlayer, strokeWidth = 2.dp)
-            loaded.isFailure -> EmptyPanel(R.drawable.ph_microphone_stage_duotone, "Paroles indisponibles", "Le serveur ne répond pas pour l'instant.", Modifier.align(Alignment.Center))
+            loaded.isFailure -> EmptyPanel(R.drawable.ph_microphone_stage_duotone, stringResource(R.string.player_lyrics_unavailable_title), stringResource(R.string.player_lyrics_unavailable_text), Modifier.align(Alignment.Center))
             !found?.synced.isNullOrBlank() -> SyncedLyrics(remember(found) { parseLrc(found!!.synced!!) })
             !found?.plain.isNullOrBlank() -> Text(
                 found!!.plain!!,
                 color = OnPlayer.copy(alpha = 0.88f), style = LyricStyle.copy(fontSize = 21.sp, lineHeight = 30.sp),
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 24.dp, bottom = 64.dp),
             )
-            else -> EmptyPanel(R.drawable.ph_microphone_stage_duotone, "Pas de paroles", "Ce morceau n'a pas de paroles enregistrées.", Modifier.align(Alignment.Center))
+            else -> EmptyPanel(R.drawable.ph_microphone_stage_duotone, stringResource(R.string.player_lyrics_empty_title), stringResource(R.string.player_lyrics_empty_text), Modifier.align(Alignment.Center))
         }
     }
 }

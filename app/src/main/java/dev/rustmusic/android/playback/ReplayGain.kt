@@ -1,11 +1,14 @@
 package dev.rustmusic.android.playback
 
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import dev.rustmusic.android.R
 import dev.rustmusic.android.data.AppJson
 import dev.rustmusic.android.data.Track
+import dev.rustmusic.android.str
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -16,10 +19,14 @@ import kotlinx.serialization.json.put
 import kotlin.math.pow
 
 /** Normalisation du volume (ReplayGain) : aucune, au niveau du morceau, ou de l'album. */
-enum class Normalization(val label: String, val detail: String) {
-    Off("Désactivée", "Le volume d'origine de chaque fichier"),
-    Track("Par morceau", "Chaque morceau au même niveau : idéal en aléatoire"),
-    Album("Par album", "Garde l'écart voulu entre les morceaux d'un album"),
+enum class Normalization(@StringRes val labelRes: Int, @StringRes val detailRes: Int) {
+    Off(R.string.core_normalization_off, R.string.core_normalization_off_detail),
+    Track(R.string.core_normalization_track, R.string.core_normalization_track_detail),
+    Album(R.string.core_normalization_album, R.string.core_normalization_album_detail),
+    ;
+
+    val label: String get() = str(labelRes)
+    val detail: String get() = str(detailRes)
 }
 
 private const val TRACK_GAIN = "REPLAYGAIN_TRACK_GAIN"

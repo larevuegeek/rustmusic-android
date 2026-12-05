@@ -10,7 +10,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import dev.rustmusic.android.AppContainer
+import dev.rustmusic.android.R
 import dev.rustmusic.android.data.Repository
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.data.catching
@@ -85,6 +87,8 @@ internal fun LazyListScope.songItems(pager: SongsPager, listState: LazyListState
     when {
         error != null -> item { ErrorState(error, pager::loadMore) }
         pager.loading -> item { CenteredProgress() }
-        pager.total == 0 -> item { EmptyState("Aucun morceau", "Cette bibliothèque est vide.", Icons.Rounded.MusicNote) }
+        pager.total == 0 -> item {
+            EmptyState(stringResource(R.string.library_empty_songs_title), stringResource(R.string.library_empty_songs_text), Icons.Rounded.MusicNote)
+        }
     }
 }

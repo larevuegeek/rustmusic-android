@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.DiscoveredServer
 import dev.rustmusic.android.data.discoverServers
@@ -77,7 +79,7 @@ internal fun ServerStep(state: OnboardingState, vm: OnboardingViewModel) {
     RustMusicWordmark(Modifier.rise(1), fontSize = 38.sp)
     Spacer(Modifier.height(8.dp))
     Text(
-        "Votre musique en qualité studio, partout.",
+        stringResource(R.string.onboard_tagline),
         color = c.soft, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
         modifier = Modifier.rise(2),
     )
@@ -86,11 +88,11 @@ internal fun ServerStep(state: OnboardingState, vm: OnboardingViewModel) {
     Row(Modifier.rise(2), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.Code, null, tint = c.accent, modifier = Modifier.size(15.dp))
         Spacer(Modifier.width(5.dp))
-        Text("Open source", color = c.secondary, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.onboard_open_source), color = c.secondary, style = MaterialTheme.typography.bodySmall)
         Box(Modifier.padding(horizontal = 10.dp).size(3.dp).clip(CircleShape).background(c.tertiary))
         Icon(Icons.Rounded.FavoriteBorder, null, tint = c.accent, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
-        Text("Gratuit", color = c.secondary, style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.onboard_free), color = c.secondary, style = MaterialTheme.typography.bodySmall)
     }
     Spacer(Modifier.height(18.dp))
     // Les qualités audio que l'application sait lire (le reste est converti en FLAC par le serveur)
@@ -103,11 +105,11 @@ internal fun ServerStep(state: OnboardingState, vm: OnboardingViewModel) {
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.Wifi, null, tint = c.heading, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(7.dp))
-            GroupLabel("SUR CE RÉSEAU", Modifier.weight(1f))
+            GroupLabel(stringResource(R.string.onboard_on_this_network), Modifier.weight(1f))
             if (servers.isEmpty()) {
                 CircularProgressIndicator(Modifier.size(12.dp), color = c.secondary, strokeWidth = 1.5.dp)
                 Spacer(Modifier.width(6.dp))
-                Text("Recherche…", color = c.secondary, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.onboard_searching), color = c.secondary, style = MaterialTheme.typography.bodySmall)
             }
         }
         Column(Modifier.fillMaxWidth().glassInset(RoundedCornerShape(16.dp))) {
@@ -118,8 +120,8 @@ internal fun ServerStep(state: OnboardingState, vm: OnboardingViewModel) {
                     }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Aucun serveur détecté", style = MaterialTheme.typography.bodyMedium, color = c.soft)
-                        Text("Le serveur doit être sur le même Wi-Fi", style = MaterialTheme.typography.bodySmall, color = c.tertiary)
+                        Text(stringResource(R.string.onboard_no_server_found), style = MaterialTheme.typography.bodyMedium, color = c.soft)
+                        Text(stringResource(R.string.onboard_no_server_hint), style = MaterialTheme.typography.bodySmall, color = c.tertiary)
                     }
                 }
             }
@@ -143,16 +145,16 @@ internal fun ServerStep(state: OnboardingState, vm: OnboardingViewModel) {
         OrDivider()
 
         Field(
-            address, { address = it }, "Adresse du serveur",
+            address, { address = it }, stringResource(R.string.onboard_server_address),
             keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false),
             actions = KeyboardActions(onGo = { if (address.isNotBlank()) vm.connect(address) }),
             leading = Icons.Rounded.Link,
             onGlass = true,
         )
-        Text("Ex. 192.168.1.20:3000 ou musique.exemple.fr", color = c.tertiary,
+        Text(stringResource(R.string.onboard_server_address_example), color = c.tertiary,
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 10.dp))
         ErrorText(state.error)
-        StepButton("Continuer", state.busy, enabled = address.isNotBlank(), trailing = Icons.AutoMirrored.Rounded.ArrowForward) { vm.connect(address) }
+        StepButton(stringResource(R.string.onboard_continue), state.busy, enabled = address.isNotBlank(), trailing = Icons.AutoMirrored.Rounded.ArrowForward) { vm.connect(address) }
     }
 
     Spacer(Modifier.height(18.dp))
@@ -162,7 +164,7 @@ internal fun ServerStep(state: OnboardingState, vm: OnboardingViewModel) {
         Modifier.rise(4),
     )
     Spacer(Modifier.height(14.dp))
-    InfoNote("QR code et code d'appairage se créent dans Réglages › Applications mobiles, sur l'interface web.", Modifier.rise(4))
+    InfoNote(stringResource(R.string.onboard_server_note), Modifier.rise(4))
 }
 
 /** Le serveur visé, rappelé en haut de la carte ; [onChange] ajoute « Changer ». */
@@ -176,12 +178,12 @@ internal fun ServerChip(name: String?, url: String, onChange: (() -> Unit)? = nu
         ServerTile(34.dp, 10.dp, 18.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(name ?: "Votre serveur", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name ?: stringResource(R.string.onboard_your_server), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(url.substringAfter("://"), color = c.secondary, style = MonoStyle.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (onChange != null) {
             TextAction(
-                "Changer", style = MaterialTheme.typography.labelMedium, shape = CircleShape,
+                stringResource(R.string.onboard_change), style = MaterialTheme.typography.labelMedium, shape = CircleShape,
                 padding = PaddingValues(horizontal = 10.dp, vertical = 6.dp), onClick = onChange,
             )
         }
@@ -201,7 +203,7 @@ private fun ServerTile(size: Dp, radius: Dp, icon: Dp) {
 private fun OrDivider() {
     Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f).height(1.dp).background(Rm.colors.separator))
-        Text("ou", color = Rm.colors.tertiary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
+        Text(stringResource(R.string.onboard_or), color = Rm.colors.tertiary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 12.dp))
         Box(Modifier.weight(1f).height(1.dp).background(Rm.colors.separator))
     }
 }

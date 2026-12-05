@@ -23,13 +23,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.data.TrackDetails
+import dev.rustmusic.android.plural
 import dev.rustmusic.android.ui.components.Overline
 import dev.rustmusic.android.ui.components.QualityBadge
 import dev.rustmusic.android.ui.components.SizeStyle
@@ -58,34 +61,36 @@ internal fun InfoPanel(track: Track, modifier: Modifier = Modifier) {
     ).joinToString(" · ").ifEmpty { null }
     fun ofTotal(n: Int?, total: Int?) = n?.let { if (total != null && total >= it) "$it / $total" else "$it" }
     val technical = listOf(
-        "Format" to format,
-        "Résolution" to resolution,
-        "Débit" to kbps(track.bitrate)?.let { "$it kb/s" },
-        "Canaux" to track.channels?.let { when (it) { 1 -> "Mono"; 2 -> "Stéréo"; else -> "$it canaux" } },
-        "Durée" to track.duration?.let { formatTime(it) },
-        "Taille" to file?.size?.takeIf { it > 0 }?.let { formatBytes(it, SizeStyle.Megabytes) },
+        stringResource(R.string.player_info_format) to format,
+        stringResource(R.string.player_info_resolution) to resolution,
+        stringResource(R.string.player_info_bitrate) to kbps(track.bitrate)?.let { "$it kb/s" },
+        stringResource(R.string.player_info_channels) to track.channels?.let {
+            when (it) { 1 -> stringResource(R.string.player_info_mono); 2 -> stringResource(R.string.player_info_stereo); else -> plural(R.plurals.player_info_channels_n, it) }
+        },
+        stringResource(R.string.player_info_duration) to track.duration?.let { formatTime(it) },
+        stringResource(R.string.player_info_size) to file?.size?.takeIf { it > 0 }?.let { formatBytes(it, SizeStyle.Megabytes) },
     )
     val about = listOf(
-        "Titre" to track.title,
-        "Artiste" to track.artist,
-        "Artiste de l'album" to (tags?.albumArtist ?: track.albumArtist),
-        "Album" to track.album,
-        "Année" to (track.year ?: tags?.year)?.take(4),
-        "Genre" to track.genre,
-        "Piste" to ofTotal(track.trackNumber, tags?.totalTracks),
-        "Disque" to ofTotal(track.discNumber, tags?.totalDiscs).takeIf { track.discNumber > 1 || (tags?.totalDiscs ?: 1) > 1 },
-        "Compositeur" to tags?.composer?.takeIf { it.isNotBlank() },
-        "Commentaire" to tags?.comment?.takeIf { it.isNotBlank() },
+        stringResource(R.string.player_info_title) to track.title,
+        stringResource(R.string.player_info_artist) to track.artist,
+        stringResource(R.string.player_info_album_artist) to (tags?.albumArtist ?: track.albumArtist),
+        stringResource(R.string.player_info_album) to track.album,
+        stringResource(R.string.player_info_year) to (track.year ?: tags?.year)?.take(4),
+        stringResource(R.string.player_info_genre) to track.genre,
+        stringResource(R.string.player_info_track) to ofTotal(track.trackNumber, tags?.totalTracks),
+        stringResource(R.string.player_info_disc) to ofTotal(track.discNumber, tags?.totalDiscs).takeIf { track.discNumber > 1 || (tags?.totalDiscs ?: 1) > 1 },
+        stringResource(R.string.player_info_composer) to tags?.composer?.takeIf { it.isNotBlank() },
+        stringResource(R.string.player_info_comment) to tags?.comment?.takeIf { it.isNotBlank() },
     )
     val listening = listOf(
-        "Écoutes" to track.playCount.toString(),
-        "Note" to track.rating?.takeIf { it > 0 }?.let { "★ ${decimal(it)} / 5" },
-        "Favori" to if (track.favorite) "Oui" else null,
+        stringResource(R.string.player_info_plays) to track.playCount.toString(),
+        stringResource(R.string.player_info_rating) to track.rating?.takeIf { it > 0 }?.let { "★ ${decimal(it)} / 5" },
+        stringResource(R.string.player_info_favorite) to if (track.favorite) stringResource(R.string.player_info_yes) else null,
     )
     val folder = track.path.substringBeforeLast('/', "").ifBlank { null }
     val location = listOf(
-        "Fichier" to (file?.filename ?: track.path.substringAfterLast('/')),
-        "Dossier" to folder,
+        stringResource(R.string.player_info_file) to (file?.filename ?: track.path.substringAfterLast('/')),
+        stringResource(R.string.player_info_folder) to folder,
     )
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 6.dp)) {
         track.quality()?.let { q ->
@@ -93,18 +98,18 @@ internal fun InfoPanel(track: Track, modifier: Modifier = Modifier) {
                 QualityBadge(q, onDark = true)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    when { q.hiRes -> "Haute résolution, au-delà de la qualité CD"; q.lossless -> "Sans perte, qualité CD"; else -> "Compressé" },
+                    stringResource(when { q.hiRes -> R.string.player_info_quality_hires; q.lossless -> R.string.player_info_quality_lossless; else -> R.string.player_info_quality_lossy }),
                     color = OnPlayer.copy(alpha = 0.7f), fontSize = 13.sp,
                 )
             }
         }
-        InfoGroup("Fichier audio", technical, mono = true)
+        InfoGroup(stringResource(R.string.player_info_group_audio_file), technical, mono = true)
         Spacer(Modifier.height(14.dp))
-        InfoGroup("Morceau", about, mono = false)
+        InfoGroup(stringResource(R.string.player_info_group_track), about, mono = false)
         Spacer(Modifier.height(14.dp))
-        InfoGroup("Écoute", listening, mono = false)
+        InfoGroup(stringResource(R.string.player_info_group_listening), listening, mono = false)
         Spacer(Modifier.height(14.dp))
-        InfoGroup("Emplacement", location, mono = true, lines = 4)
+        InfoGroup(stringResource(R.string.player_info_group_location), location, mono = true, lines = 4)
         Spacer(Modifier.height(10.dp))
     }
 }

@@ -41,10 +41,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.ui.Tab
 import dev.rustmusic.android.ui.TabBar
@@ -78,16 +80,16 @@ fun TabsSettingsScreen() {
     val save = { scope.launch { app.store.update { it.copy(bottomTabs = order.map(Tab::name)) } } }
     val full = order.size >= Tab.Max
 
-    DetailScaffold("Onglets") {
+    DetailScaffold(stringResource(R.string.settings_tabs_title)) {
         item { TopBarSpace() }
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
-                GroupLabel("BARRE DU BAS")
+                GroupLabel(stringResource(R.string.settings_tabs_overline))
                 Spacer(Modifier.height(4.dp))
-                Text("Onglets", style = MaterialTheme.typography.displaySmall)
+                Text(stringResource(R.string.settings_tabs_title), style = MaterialTheme.typography.displaySmall)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Jusqu'à ${Tab.Max} onglets. Maintenez une ligne pour changer l'ordre.",
+                    stringResource(R.string.settings_tabs_intro, Tab.Max),
                     color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -100,7 +102,7 @@ fun TabsSettingsScreen() {
             ) { preview = it }
         }
 
-        item { GroupHeader("Dans la barre") }
+        item { GroupHeader(stringResource(R.string.settings_tabs_in_bar)) }
         item {
             Grouped {
                 ReorderableTabs(order, onMoved = { save() }) { t ->
@@ -113,7 +115,7 @@ fun TabsSettingsScreen() {
 
         val others = Tab.entries.filter { it !in order }
         if (others.isNotEmpty()) {
-            item { GroupHeader(if (full) "Autres onglets · barre complète" else "Autres onglets") }
+            item { GroupHeader(stringResource(if (full) R.string.settings_tabs_others_full else R.string.settings_tabs_others)) }
             item {
                 Grouped {
                     others.forEachIndexed { i, t ->
@@ -121,7 +123,7 @@ fun TabsSettingsScreen() {
                             Box(
                                 Modifier.size(28.dp).clip(CircleShape)
                                     .background(if (full) Rm.colors.label.copy(alpha = 0.08f) else Rm.colors.accent)
-                                    .clickable(enabled = !full, onClickLabel = "Ajouter ${t.label}", role = Role.Button) {
+                                    .clickable(enabled = !full, onClickLabel = stringResource(R.string.settings_tabs_add, stringResource(t.labelRes)), role = Role.Button) {
                                         order.add(t); preview = t; save()
                                     },
                                 contentAlignment = Alignment.Center,
@@ -139,7 +141,7 @@ fun TabsSettingsScreen() {
 
         if (order.toList() != Tab.Default) item {
             TextAction(
-                "Rétablir les onglets d'origine", Modifier.padding(start = 20.dp, top = 18.dp),
+                stringResource(R.string.settings_tabs_reset), Modifier.padding(start = 20.dp, top = 18.dp),
                 padding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
             ) {
                 order.clear(); order.addAll(Tab.Default); preview = Tab.Mixes
@@ -199,15 +201,15 @@ private fun ReorderableTabs(order: MutableList<Tab>, onMoved: () -> Unit, onRemo
                             },
                         ),
                 ) {
-                    TabRow(t, divider = i > 0 && !isDragged, subtitle = if (locked) "Toujours présent" else null) {
+                    TabRow(t, divider = i > 0 && !isDragged, subtitle = if (locked) stringResource(R.string.settings_tabs_always) else null) {
                         if (locked) {
-                            Icon(Icons.Rounded.Lock, "Toujours présent", tint = Rm.colors.tertiary, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Lock, stringResource(R.string.settings_tabs_always), tint = Rm.colors.tertiary, modifier = Modifier.size(18.dp))
                         } else {
                             val canRemove = order.size > 2
                             Box(
                                 Modifier.size(28.dp).clip(CircleShape)
                                     .background(if (canRemove) Rm.colors.danger.copy(alpha = 0.16f) else Rm.colors.label.copy(alpha = 0.06f))
-                                    .clickable(enabled = canRemove, onClickLabel = "Retirer ${t.label}", role = Role.Button) { onRemove(t) },
+                                    .clickable(enabled = canRemove, onClickLabel = stringResource(R.string.settings_tabs_remove, stringResource(t.labelRes)), role = Role.Button) { onRemove(t) },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
@@ -216,7 +218,7 @@ private fun ReorderableTabs(order: MutableList<Tab>, onMoved: () -> Unit, onRemo
                                 )
                             }
                             Spacer(Modifier.width(14.dp))
-                            Icon(Icons.Rounded.DragHandle, "Déplacer", tint = Rm.colors.tertiary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.DragHandle, stringResource(R.string.settings_tabs_move), tint = Rm.colors.tertiary, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -236,8 +238,8 @@ private fun TabRow(t: Tab, divider: Boolean, dimmed: Boolean = false, subtitle: 
             leading = { Icon(t.icon, null, tint = Rm.colors.accentText.copy(alpha = alpha), modifier = Modifier.size(22.dp)) },
         ) {
             Column(Modifier.weight(1f)) {
-                Text(t.label, style = MaterialTheme.typography.bodyLarge, color = Rm.colors.label.copy(alpha = alpha))
-                Text(subtitle ?: t.detail, style = MaterialTheme.typography.bodySmall, color = Rm.colors.secondary.copy(alpha = alpha))
+                Text(stringResource(t.labelRes), style = MaterialTheme.typography.bodyLarge, color = Rm.colors.label.copy(alpha = alpha))
+                Text(subtitle ?: stringResource(t.detailRes), style = MaterialTheme.typography.bodySmall, color = Rm.colors.secondary.copy(alpha = alpha))
             }
             trailing()
         }

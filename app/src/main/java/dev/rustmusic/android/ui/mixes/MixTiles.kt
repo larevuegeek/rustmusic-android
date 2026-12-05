@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -46,12 +47,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.data.Album
 import dev.rustmusic.android.data.Mix
 import dev.rustmusic.android.data.Track
+import dev.rustmusic.android.plural
 import dev.rustmusic.android.ui.components.Mosaic
 import dev.rustmusic.android.ui.components.formatLongDuration
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.theme.MonoStyle
 import dev.rustmusic.android.ui.theme.Rm
 import dev.rustmusic.android.ui.theme.TextFamily
@@ -100,9 +102,9 @@ fun MixCard(mix: Mix, onPlay: () -> Unit, modifier: Modifier = Modifier, width: 
             Box(Modifier.fillMaxSize().border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f))), shape))
             Box(
                 Modifier.align(Alignment.TopEnd).padding(10.dp).size(38.dp).clip(CircleShape).background(c.accent)
-                    .clickable(onClickLabel = "Lire le mix", role = Role.Button, onClick = onPlay),
+                    .clickable(onClickLabel = stringResource(R.string.mix_play), role = Role.Button, onClick = onPlay),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.PlayArrow, "Lire le mix", tint = c.onAccent, modifier = Modifier.size(22.dp)) }
+            ) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.mix_play), tint = c.onAccent, modifier = Modifier.size(22.dp)) }
             Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 12.dp, bottom = 13.dp)) {
                 Text(mix.tag, style = MonoStyle.copy(fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.08.em), color = ink, maxLines = 1)
                 Spacer(Modifier.height(3.dp))
@@ -121,18 +123,30 @@ fun MixCard(mix: Mix, onPlay: () -> Unit, modifier: Modifier = Modifier, width: 
     }
 }
 
-/** Ce qu'on dit d'un tirage sous sa tuile : pochettes, artistes principaux, compte et durée. */
-data class MixPreview(val covers: List<String>, val artists: String, val meta: String)
+/**
+ * Ce qu'on dit d'un tirage sous sa tuile : pochettes, artistes principaux (et s'il y en a
+ * d'autres), nombre de titres et durée totale. Les textes se font à l'affichage, dans la langue
+ * de l'app : [artistsText], [metaText].
+ */
+data class MixPreview(val covers: List<String>, val artists: List<String>, val moreArtists: Boolean, val count: Int, val duration: Double)
 
 fun mixPreview(tracks: List<Track>): MixPreview {
     val covers = tracks.mapNotNull { it.thumbnailPath }.distinct().take(4)
     val head = tracks.mapNotNull { it.artist?.takeIf(String::isNotBlank) }.groupingBy { it }.eachCount()
         .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
-    val names = head.take(3).joinToString(", ") { it.key }
-    val artists = if (head.size > 3) "$names et d'autres" else names
-    val meta = "${plural(tracks.size.toLong(), "titre", "titres")} · ${formatLongDuration(tracks.sumOf { it.duration ?: 0.0 })}"
-    return MixPreview(covers, artists, meta)
+    return MixPreview(covers, head.take(3).map { it.key }, head.size > 3, tracks.size, tracks.sumOf { it.duration ?: 0.0 })
 }
+
+/** « Miles Davis, Bill Evans et d'autres ». */
+@Composable
+internal fun MixPreview.artistsText(): String {
+    val names = artists.joinToString(", ")
+    return if (moreArtists) stringResource(R.string.mix_artists_more, names) else names
+}
+
+/** « 25 titres · 1 h 42 min ». */
+@Composable
+internal fun MixPreview.metaText(): String = "${plural(R.plurals.mix_tracks, count)} · ${formatLongDuration(duration)}"
 
 /** Voile du bas d'une tuile : la teinte du mix monte depuis le bas (comme le bureau). */
 private fun mixVeil(hue: Float): Brush {
@@ -157,9 +171,9 @@ private fun PlayDisc(size: Dp, onPlay: () -> Unit, modifier: Modifier = Modifier
     val c = Rm.colors
     Box(
         modifier.size(size).shadow(10.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black).clip(CircleShape).background(c.accent)
-            .clickable(onClickLabel = "Lire le mix", role = Role.Button, onClick = onPlay),
+            .clickable(onClickLabel = stringResource(R.string.mix_play), role = Role.Button, onClick = onPlay),
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Rounded.PlayArrow, "Lire le mix", tint = c.onAccent, modifier = Modifier.size(size * 0.55f)) }
+    ) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.mix_play), tint = c.onAccent, modifier = Modifier.size(size * 0.55f)) }
 }
 
 @Composable
@@ -167,9 +181,9 @@ private fun MoreDisc(onMenu: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier.size(32.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
             .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
-            .clickable(onClickLabel = "Actions du mix", role = Role.Button, onClick = onMenu),
+            .clickable(onClickLabel = stringResource(R.string.mix_actions), role = Role.Button, onClick = onMenu),
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Rounded.MoreHoriz, "Actions du mix", tint = Color.White, modifier = Modifier.size(18.dp)) }
+    ) { Icon(Icons.Rounded.MoreHoriz, stringResource(R.string.mix_actions), tint = Color.White, modifier = Modifier.size(18.dp)) }
 }
 
 /** Tuile de l'onglet Mix : mosaïque du tirage, voile teinté, étiquette et titre, lecture ; dessous, artistes et durée. */
@@ -192,7 +206,7 @@ internal fun MixTile(mix: Mix, draw: List<Track>?, modifier: Modifier, onPlay: (
             val eyebrow = TextStyle(fontFamily = TextFamily, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, letterSpacing = 0.12.em)
             if (mix.decade != null) {
                 Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, bottom = 10.dp)) {
-                    Text("ANNÉES", color = ink, style = eyebrow, maxLines = 1)
+                    Text(stringResource(R.string.mix_decade_eyebrow), color = ink, style = eyebrow, maxLines = 1)
                     Text(
                         "%02d".format(if (mix.decade in 1910..1999) mix.decade % 100 else mix.decade),
                         color = Color.White,
@@ -217,10 +231,10 @@ internal fun MixTile(mix: Mix, draw: List<Track>?, modifier: Modifier, onPlay: (
         }
         Spacer(Modifier.height(9.dp))
         if (preview != null) {
-            Text(preview.artists, color = c.soft, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
-            Text(preview.meta, color = c.secondary, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), maxLines = 1, modifier = Modifier.padding(top = 2.dp, start = 2.dp))
+            Text(preview.artistsText(), color = c.soft, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
+            Text(preview.metaText(), color = c.secondary, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), maxLines = 1, modifier = Modifier.padding(top = 2.dp, start = 2.dp))
         } else {
-            Text(if (draw == null) "Tirage en cours…" else "Pas assez de titres", color = c.secondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 2.dp))
+            Text(stringResource(if (draw == null) R.string.mix_drawing else R.string.mix_not_enough_tracks), color = c.secondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 2.dp))
         }
     }
 }
@@ -244,7 +258,7 @@ internal fun MixBanner(mix: Mix, draw: List<Track>?, modifier: Modifier, onPlay:
             Column(Modifier.weight(1f)) {
                 Text(mix.tag, color = ink, style = TextStyle(fontFamily = TextFamily, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, letterSpacing = 0.12.em), maxLines = 1)
                 Text(mix.title, color = Color.White, style = TextStyle(fontFamily = TextFamily, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.03).em), maxLines = 1)
-                Text(preview?.meta?.let { "${mix.subtitle} · $it" } ?: mix.subtitle, color = c.soft, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(preview?.let { "${mix.subtitle} · ${it.metaText()}" } ?: mix.subtitle, color = c.soft, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
             MoreDisc(onMenu)

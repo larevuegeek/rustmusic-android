@@ -1,5 +1,11 @@
 package dev.rustmusic.android.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,12 +45,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Locale
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.MeResponse
 import dev.rustmusic.android.data.Profil
@@ -52,6 +61,7 @@ import dev.rustmusic.android.data.Reach
 import dev.rustmusic.android.data.Session
 import dev.rustmusic.android.data.StreamQuality
 import dev.rustmusic.android.playback.Normalization
+import dev.rustmusic.android.plural
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.TabsRoute
 import dev.rustmusic.android.ui.components.ChoiceMenu
@@ -83,7 +93,7 @@ internal fun ProfilesRow(profils: List<Profil>, activeId: Long?) {
             val p = profils[i]
             val active = p.id == activeId
             Column(
-                Modifier.width(72.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = !active, onClickLabel = "Changer de profil") {
+                Modifier.width(72.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = !active, onClickLabel = stringResource(R.string.settings_switch_profile)) {
                     // Comme sur le bureau : la lecture du profil quitté s'arrête, puis la coquille
                     // repart sur l'accueil du nouveau (AppRoot la recrée à chaque profil).
                     // Hors de l'écran : le quitter ne doit pas couper le changement en deux.
@@ -118,9 +128,9 @@ internal fun AppearanceCard(session: Session) {
     Grouped {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Couleur d'accent", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.settings_accent), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Text(
-                    AccentPresets.firstOrNull { it.second.toHex() == accent.toHex() }?.first ?: "Personnalisée",
+                    AccentPresets.firstOrNull { it.second.toHex() == accent.toHex() }?.first ?: stringResource(R.string.settings_accent_custom),
                     color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -142,22 +152,37 @@ internal fun AppearanceCard(session: Session) {
         Separator(start = 16.dp)
         var themeMenu by remember { mutableStateOf(false) }
         Box {
-            SettingRow("Thème", null, onClick = { themeMenu = true }, verticalPadding = 16.dp) {
-                Text(themeMode.label, color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
+            SettingRow(stringResource(R.string.settings_theme), null, onClick = { themeMenu = true }, verticalPadding = 16.dp) {
+                Text(stringResource(themeMode.labelRes), color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
                 Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Rm.colors.secondary, modifier = Modifier.size(18.dp))
             }
             ChoiceMenu(
-                themeMenu, "Thème", ThemeMode.entries.map { it.label }, themeMode.ordinal,
+                themeMenu, stringResource(R.string.settings_theme), ThemeMode.entries.map { stringResource(it.labelRes) }, themeMode.ordinal,
                 onDismiss = { themeMenu = false }, offsetY = 52.dp,
             ) { i ->
                 themeMenu = false
                 scope.launch { app.store.update { it.copy(themeMode = i) } }
             }
         }
+        // Langue de l'app : choisie dans les réglages Android (langue par app, Android 13+),
+        // sinon celle du téléphone
+        Separator(start = 16.dp)
+        val context = LocalContext.current
+        val language = remember(Locale.getDefault()) {
+            Locale.getDefault().let { it.getDisplayLanguage(it).replaceFirstChar { c -> c.titlecase(it) } }
+        }
+        SettingRow(
+            stringResource(R.string.settings_language),
+            stringResource(if (Build.VERSION.SDK_INT >= 33) R.string.settings_language_app else R.string.settings_language_phone),
+            onClick = { openLanguageSettings(context) }, verticalPadding = 16.dp,
+        ) {
+            Text(language, color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium)
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Rm.colors.secondary, modifier = Modifier.size(20.dp))
+        }
         // Onglets du bas : leur choix et leur ordre, sur un écran à part
         Separator(start = 16.dp)
         SettingRow(
-            "Onglets du bas", tabsOf(session.bottomTabs).joinToString(" · ") { it.label },
+            stringResource(R.string.settings_bottom_tabs), tabsOf(session.bottomTabs).map { stringResource(it.labelRes) }.joinToString(" · "),
             onClick = { nav.open(TabsRoute) }, verticalPadding = 16.dp, subtitleLines = 1,
         ) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Rm.colors.secondary, modifier = Modifier.size(20.dp))
@@ -167,12 +192,12 @@ internal fun AppearanceCard(session: Session) {
         val hidden = session.hiddenShortcuts.count { it.startsWith(prefix) }
         Separator(start = 16.dp)
         SettingRow(
-            "Raccourcis de l'accueil",
-            if (hidden == 0) "Appui long sur un raccourci pour le masquer" else if (hidden == 1) "1 raccourci masqué" else "$hidden raccourcis masqués",
+            stringResource(R.string.settings_home_shortcuts),
+            if (hidden == 0) stringResource(R.string.settings_home_shortcuts_hint) else plural(R.plurals.settings_hidden_shortcuts, hidden),
             verticalPadding = 16.dp, subtitleLines = Int.MAX_VALUE,
         ) {
             if (hidden > 0) {
-                TextAction("Tout réafficher") {
+                TextAction(stringResource(R.string.settings_show_all)) {
                     scope.launch { app.store.update { s -> s.copy(hiddenShortcuts = s.hiddenShortcuts.filterNot { it.startsWith(prefix) }.toSet()) } }
                 }
             }
@@ -187,11 +212,11 @@ internal fun QualityCard(session: Session) {
     val scope = rememberCoroutineScope()
     var picker by remember { mutableStateOf<Boolean?>(null) } // true : Wi-Fi, false : réseau mobile
     Grouped {
-        QualityRow("Wi-Fi", Icons.Rounded.Wifi, session.wifiQuality, picker == true, { picker = true }, { picker = null }) { q ->
+        QualityRow(stringResource(R.string.settings_quality_wifi), Icons.Rounded.Wifi, session.wifiQuality, picker == true, { picker = true }, { picker = null }) { q ->
             scope.launch { app.store.update { it.copy(wifiQuality = q) } }
         }
         Separator(start = 52.dp)
-        QualityRow("Réseau mobile", Icons.Rounded.SignalCellularAlt, session.cellularQuality, picker == false, { picker = false }, { picker = null }) { q ->
+        QualityRow(stringResource(R.string.settings_quality_cellular), Icons.Rounded.SignalCellularAlt, session.cellularQuality, picker == false, { picker = false }, { picker = null }) { q ->
             scope.launch { app.store.update { it.copy(cellularQuality = q) } }
         }
     }
@@ -206,16 +231,16 @@ private fun QualityRow(
     val c = Rm.colors
     val lossless = quality == StreamQuality.LOSSLESS
     Box {
-        SettingRow(title, quality.label, icon = icon, onClick = onOpen, subtitleLines = Int.MAX_VALUE) {
+        SettingRow(title, stringResource(quality.labelRes), icon = icon, onClick = onOpen, subtitleLines = Int.MAX_VALUE) {
             FlatTag(
-                if (lossless) "SANS PERTE" else "AAC ${quality.bitrate}",
+                if (lossless) stringResource(R.string.settings_tag_lossless) else "AAC ${quality.bitrate}",
                 if (lossless) c.lossless else c.secondary,
                 if (lossless) c.losslessBg else c.label.copy(alpha = 0.07f),
             )
         }
         ChoiceMenu(
-            open, "Qualité · $title", StreamQuality.entries.map { it.label }, quality.ordinal,
-            onDismiss = onDismiss, subtitles = StreamQuality.entries.map { it.detail }, width = 300.dp, offsetY = 60.dp,
+            open, stringResource(R.string.settings_quality_menu_title, title), StreamQuality.entries.map { stringResource(it.labelRes) }, quality.ordinal,
+            onDismiss = onDismiss, subtitles = StreamQuality.entries.map { stringResource(it.detailRes) }, width = 300.dp, offsetY = 60.dp,
         ) { i -> onDismiss(); onPick(StreamQuality.entries[i]) }
     }
 }
@@ -229,14 +254,14 @@ internal fun VolumeCard(session: Session) {
     Grouped {
         Box {
             SettingRow(
-                "Normaliser le volume", session.normalization.label, icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                stringResource(R.string.settings_normalize_volume), stringResource(session.normalization.labelRes), icon = Icons.AutoMirrored.Rounded.VolumeUp,
                 onClick = { picker = true }, subtitleLines = Int.MAX_VALUE,
             ) {
                 Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Rm.colors.secondary, modifier = Modifier.size(20.dp))
             }
             ChoiceMenu(
-                picker, "Normaliser le volume", Normalization.entries.map { it.label }, session.normalization.ordinal,
-                onDismiss = { picker = false }, subtitles = Normalization.entries.map { it.detail }, width = 300.dp, offsetY = 60.dp,
+                picker, stringResource(R.string.settings_normalize_volume), Normalization.entries.map { stringResource(it.labelRes) }, session.normalization.ordinal,
+                onDismiss = { picker = false }, subtitles = Normalization.entries.map { stringResource(it.detailRes) }, width = 300.dp, offsetY = 60.dp,
             ) { i ->
                 picker = false
                 scope.launch { app.store.update { it.copy(normalization = Normalization.entries[i]) } }
@@ -268,10 +293,23 @@ internal fun ServerCard(session: Session, me: Load<MeResponse>) {
                 Box(Modifier.size(6.dp).clip(CircleShape).background(if (online) Rm.colors.accent else Rm.colors.tertiary))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (online) "Connecté" else if (reach != Reach.Online || me is Load.Failed) "Hors ligne" else "…",
+                    if (online) stringResource(R.string.settings_server_online) else if (reach != Reach.Online || me is Load.Failed) stringResource(R.string.settings_server_offline) else "…",
                     color = if (online) Rm.colors.accentText else Rm.colors.secondary, style = MaterialTheme.typography.labelMedium,
                 )
             }
         }
+    }
+}
+
+/**
+ * La langue de l'app se choisit dans les réglages Android : la page de l'app (Android 13+), qui
+ * propose les langues de res/xml/locales_config.xml ; avant, la langue du téléphone.
+ */
+private fun openLanguageSettings(context: Context) {
+    val app = Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+    try {
+        context.startActivity(if (Build.VERSION.SDK_INT >= 33) app else Intent(Settings.ACTION_LOCALE_SETTINGS))
+    } catch (_: ActivityNotFoundException) {
+        runCatching { context.startActivity(Intent(Settings.ACTION_LOCALE_SETTINGS)) }
     }
 }

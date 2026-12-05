@@ -35,7 +35,15 @@ class JourneyTest {
     /** Le champ de recherche (son texte d'aide n'est pas exposé à l'accessibilité). */
     private val SearchField: BySelector = By.clazz("android.widget.EditText")
 
+    /** La langue de l'app avant le test (vide : celle du téléphone), rendue à la fin. */
+    private var appLocales = ""
+
     @Before fun launch() {
+        // Les parcours cherchent les textes français : l'app est mise en français pendant le test,
+        // quelle que soit la langue de l'appareil
+        appLocales = device.executeShellCommand("cmd locale get-app-locales ${context.packageName}")
+            .substringAfter('[', "").substringBefore(']', "")
+        device.executeShellCommand("cmd locale set-app-locales ${context.packageName} --locales fr-FR")
         device.pressHome()
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -48,6 +56,9 @@ class JourneyTest {
     @After fun pause() {
         device.findObject(By.res("now-playing"))?.let { device.pressBack(); device.pressBack() }
         device.findObject(By.res("mini-player"))?.findObject(By.desc("Pause"))?.click()
+        // Sans --locales : de nouveau la langue du téléphone
+        val restore = if (appLocales.isBlank()) "" else " --locales $appLocales"
+        device.executeShellCommand("cmd locale set-app-locales ${context.packageName}$restore")
     }
 
     // ─── Parcours ───
@@ -79,7 +90,8 @@ class JourneyTest {
 
     @Test fun leLecteurOuvreSesPanneaux() {
         if (device.findObject(By.res("mini-player")) == null) playFirstAlbum()
-        need(By.res("mini-player"), "Le mini-lecteur").click()
+        // Sur la pochette et le titre : sur un grand écran, le centre du mini-lecteur est son bouton lecture
+        need(By.res("mini-player"), "Le mini-lecteur").visibleBounds.let { device.click(it.left + 60, it.centerY()) }
         need(By.res("now-playing"), "Le lecteur plein écran")
         for (panel in listOf("Paroles", "Infos", "À suivre")) {
             need(By.text(panel), "L'onglet $panel du lecteur").click()

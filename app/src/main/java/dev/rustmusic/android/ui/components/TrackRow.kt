@@ -29,9 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.data.Track
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.theme.MonoStyle
@@ -128,7 +130,7 @@ fun TrackRow(
                 }
             }
             if (liked) {
-                Icon(Glyphs.Liked, "Aimé", tint = c.accentText, modifier = Modifier.padding(start = 6.dp).size(15.dp))
+                Icon(Glyphs.Liked, stringResource(R.string.comp_liked), tint = c.accentText, modifier = Modifier.padding(start = 6.dp).size(15.dp))
             }
             if (details) {
                 Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
@@ -139,7 +141,7 @@ fun TrackRow(
                 Text(formatTime(it), color = c.secondary, style = MonoStyle, modifier = Modifier.padding(start = 8.dp))
             }
             IconButton(onClick = { nav.trackMenu(track, onRemove) }) {
-                Icon(Icons.Rounded.MoreHoriz, "Plus d'options", tint = c.secondary)
+                Icon(Icons.Rounded.MoreHoriz, stringResource(R.string.comp_more_options), tint = c.secondary)
             }
         }
         if (divider) HorizontalDivider(Modifier.padding(start = 20.dp), thickness = 1.dp, color = c.separator)

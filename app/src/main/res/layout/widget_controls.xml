@@ -7,7 +7,7 @@
         android:layout_height="40dp"
         android:padding="7dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Précédent"
+        android:contentDescription="@string/core_widget_previous"
         android:src="@drawable/ic_w_prev" />
     <FrameLayout
         android:id="@+id/widget_play"
@@ -15,7 +15,7 @@
         android:layout_height="46dp"
         android:layout_marginStart="4dp"
         android:layout_marginEnd="4dp"
-        android:contentDescription="Lecture">
+        android:contentDescription="@string/core_widget_play">
         <ImageView
             android:id="@+id/widget_play_bg"
             android:layout_width="match_parent"
@@ -37,6 +37,6 @@
         android:layout_height="40dp"
         android:padding="7dp"
         android:background="?android:attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Suivant"
+        android:contentDescription="@string/core_widget_next"
         android:src="@drawable/ic_w_next" />
 </merge>

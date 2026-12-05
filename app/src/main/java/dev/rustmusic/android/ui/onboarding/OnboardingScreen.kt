@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -74,6 +75,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.components.GhostButton
 import dev.rustmusic.android.ui.components.Overline
 import dev.rustmusic.android.ui.components.PrimaryButton
@@ -135,7 +137,7 @@ fun OnboardingScreen(pairUri: Uri?, onPairUriConsumed: () -> Unit) {
                     }
                     if (step != Step.Server && step !is Step.Profiles) {
                         IconButton(onClick = vm::back, modifier = Modifier.padding(4.dp)) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", tint = Rm.colors.label)
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.onboard_back), tint = Rm.colors.label)
                         }
                     }
                 }
@@ -209,13 +211,13 @@ internal fun AltButtons(onScan: () -> Unit, onPair: () -> Unit, modifier: Modifi
     BoxWithConstraints(modifier.fillMaxWidth()) {
         if (maxWidth >= 420.dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton("Scanner un QR code", Icons.Rounded.QrCodeScanner, onScan, Modifier.weight(1f))
-                GhostButton("Code d'appairage", Icons.Rounded.Key, onPair, Modifier.weight(1f))
+                GhostButton(stringResource(R.string.onboard_scan_qr), Icons.Rounded.QrCodeScanner, onScan, Modifier.weight(1f))
+                GhostButton(stringResource(R.string.onboard_pair_code), Icons.Rounded.Key, onPair, Modifier.weight(1f))
             }
         } else {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton("Scanner un QR code", Icons.Rounded.QrCodeScanner, onScan, Modifier.fillMaxWidth())
-                GhostButton("Code d'appairage", Icons.Rounded.Key, onPair, Modifier.fillMaxWidth())
+                GhostButton(stringResource(R.string.onboard_scan_qr), Icons.Rounded.QrCodeScanner, onScan, Modifier.fillMaxWidth())
+                GhostButton(stringResource(R.string.onboard_pair_code), Icons.Rounded.Key, onPair, Modifier.fillMaxWidth())
             }
         }
     }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">In riproduzione</string>
+    <string name="widget_description">Il brano in corso, con riproduci, precedente e successivo</string>
+    <string name="widget_square_label">In riproduzione · quadrato</string>
+    <string name="widget_square_description">La copertina in grande, il brano in corso e i suoi pulsanti</string>
+    <string name="widget_idle">Nessun brano in riproduzione</string>
+</resources>

@@ -8,6 +8,7 @@ import androidx.media3.session.MediaBrowser
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.rustmusic.android.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.await
@@ -48,7 +49,10 @@ class AutoLibraryTest {
                 val b = browser()
                 val root = b.getLibraryRoot(null).await().value!!
                 val tabs = b.children(root.mediaId)
-                assertEquals(listOf("Écouter", "Mix", "Playlists", "Bibliothèque"), tabs.map { it.mediaMetadata.title.toString() })
+                // Dans la langue de l'app, quelle que soit celle de l'appareil
+                val expected = listOf(R.string.core_tab_home, R.string.core_tab_mixes, R.string.core_tab_playlists, R.string.core_tab_library)
+                    .map { context.getString(it) }
+                assertEquals(expected, tabs.map { it.mediaMetadata.title.toString() })
                 tabs.forEach { assertTrue("onglet ${it.mediaMetadata.title} vide", b.children(it.mediaId).isNotEmpty()) }
 
                 // Bibliothèque → Ajoutés récemment → un album → ses morceaux

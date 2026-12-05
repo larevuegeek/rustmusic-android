@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les langues de l'app, proposées dans les réglages Android (langue par app, Android 13+).
+     Les mêmes que le serveur RustMusic ; le français est la langue par défaut (res/values). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="fr" />
+    <locale android:name="en" />
+    <locale android:name="es" />
+    <locale android:name="de" />
+    <locale android:name="it" />
+</locale-config>

@@ -26,8 +26,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.catching
 import dev.rustmusic.android.data.readable
@@ -63,21 +65,23 @@ fun AlbumsScreen() {
     val all = (loaded.state as? Load.Ok)?.value
     val list = remember(all, hiResOnly, sort) { all?.filter { !it.participation && (!hiResOnly || it.quality() != null) }?.sortedFor(sort) }
 
-    DetailScaffold("Albums") {
+    DetailScaffold(stringResource(R.string.library_section_albums)) {
         item { TopBarSpace() }
-        item { Text("Albums", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(horizontal = 20.dp)) }
+        item { Text(stringResource(R.string.library_section_albums), style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(horizontal = 20.dp)) }
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(AlbumSort.entries.size) { i ->
                     val s = AlbumSort.entries[i]
-                    FilterPill(s.label, sort == s, { sort = s })
+                    FilterPill(stringResource(s.labelRes), sort == s, { sort = s })
                 }
                 item { FilterPill("Hi-Res", hiResOnly, { hiResOnly = !hiResOnly }) }
             }
         }
         loadItems(loaded) {
             if (list == null) return@loadItems
-            if (list.isEmpty()) item { EmptyState("Aucun album", "Rien à afficher avec ces filtres.", Icons.Rounded.Album) }
+            if (list.isEmpty()) item {
+                EmptyState(stringResource(R.string.library_empty_albums_title), stringResource(R.string.library_empty_filtered_text), Icons.Rounded.Album)
+            }
             albumGrid(list) { nav.open(AlbumRoute(it.libraryId, it.id)) }
         }
     }
@@ -92,13 +96,13 @@ fun PlaylistsScreen() {
     val loaded = rememberLoad("playlists", version, library = false) { app.repository.playlists() to app.repository.collectionCovers() }
     var creating by remember { mutableStateOf(false) }
 
-    DetailScaffold("Playlists", actions = {
-        IconButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, "Nouvelle playlist", tint = Rm.colors.label) }
+    DetailScaffold(stringResource(R.string.library_section_playlists), actions = {
+        IconButton(onClick = { creating = true }) { Icon(Icons.Rounded.Add, stringResource(R.string.library_new_playlist), tint = Rm.colors.label) }
     }) {
         item { TopBarSpace() }
-        item { Text("Playlists", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 20.dp, bottom = 12.dp)) }
+        item { Text(stringResource(R.string.library_section_playlists), style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(start = 20.dp, bottom = 12.dp)) }
         item {
-            PlaylistRow("Titres aimés", "Vos favoris") {
+            PlaylistRow(stringResource(R.string.library_liked_tracks), stringResource(R.string.library_liked_subtitle)) {
                 Box(Modifier.size(60.dp).clip(RoundedCornerShape(10.dp)).background(Rm.colors.accent), contentAlignment = Alignment.Center) {
                     Icon(Glyphs.Liked, null, tint = Rm.colors.onAccent, modifier = Modifier.size(28.dp))
                 }

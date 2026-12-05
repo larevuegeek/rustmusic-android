@@ -20,6 +20,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    androidResources {
+        // Les langues de l'app (res/xml/locales_config.xml) : les bibliothèques n'en apportent pas
+        // d'autres, pour qu'un écran ne mélange jamais deux langues
+        localeFilters += listOf("fr", "en", "es", "de", "it")
+    }
+
     buildTypes {
         release {
             // Pas encore de clé de publication : signée avec la clé de debug, ce qui permet aussi

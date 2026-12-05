@@ -72,6 +72,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.NetworkDevice
 import dev.rustmusic.android.data.Track
@@ -299,17 +301,17 @@ private fun TopBar(
     onClose: () -> Unit, onAlbum: () -> Unit, onOutput: () -> Unit, onSleep: () -> Unit, onMore: () -> Unit,
 ) {
     Row(modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlassCircle(Icons.Rounded.KeyboardArrowDown, "Fermer le lecteur", onClose, iconSize = 26.dp)
+        GlassCircle(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.player_close), onClose, iconSize = 26.dp)
         // « Écouter sur… » à gauche, face à la lune à droite : le titre reste centré
         Spacer(Modifier.width(8.dp))
         val remote = output != null
-        GlassCircle(outputIcon(remote), "Écouter sur…", onOutput, iconSize = 21.dp, tint = if (remote) Rm.colors.accentText else OnPlayer)
+        GlassCircle(outputIcon(remote), stringResource(R.string.player_listen_on), onOutput, iconSize = 21.dp, tint = if (remote) Rm.colors.accentText else OnPlayer)
         Column(
             Modifier.weight(1f).padding(horizontal = 10.dp).clip(RoundedCornerShape(10.dp)).clickable(enabled = track.albumId != null, onClick = onAlbum).padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Overline(
-                output?.let { "SUR ${it.name.uppercase()}" } ?: "EXTRAIT DE L'ALBUM",
+                output?.let { stringResource(R.string.player_on_device_caps, it.name.uppercase()) } ?: stringResource(R.string.player_from_album),
                 fontSize = 10.sp, letterSpacing = 0.16.em, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
@@ -320,7 +322,7 @@ private fun TopBar(
         }
         SleepButton(onSleep)
         Spacer(Modifier.width(8.dp))
-        GlassCircle(Icons.Rounded.MoreHoriz, "Plus d'actions", onMore)
+        GlassCircle(Icons.Rounded.MoreHoriz, stringResource(R.string.player_more_actions), onMore)
     }
 }
 
@@ -419,7 +421,7 @@ private fun TitleRow(track: Track, liked: Boolean, onArtist: () -> Unit, onAlbum
         }
         Spacer(Modifier.width(12.dp))
         GlassCircle(
-            if (liked) Glyphs.Liked else Glyphs.Like, if (liked) "Retirer des favoris" else "J'aime", onLike,
+            if (liked) Glyphs.Liked else Glyphs.Like, stringResource(if (liked) R.string.player_unlike else R.string.player_like), onLike,
             size = 46.dp, iconSize = 24.dp, tint = if (liked) Rm.colors.accentText else OnPlayer,
         )
     }
@@ -440,9 +442,9 @@ private fun CompactHeader(track: Track, modifier: Modifier = Modifier) {
 
 /** Les panneaux de la barre du bas, dans l'ordre. */
 private val PanelTabs = listOf(
-    Triple(Panel.Lyrics, Icons.Rounded.FormatQuote, "Paroles"),
-    Triple(Panel.Info, Icons.Rounded.Info, "Infos"),
-    Triple(Panel.Queue, Icons.AutoMirrored.Rounded.QueueMusic, "À suivre"),
+    Triple(Panel.Lyrics, Icons.Rounded.FormatQuote, R.string.player_tab_lyrics),
+    Triple(Panel.Info, Icons.Rounded.Info, R.string.player_tab_info),
+    Triple(Panel.Queue, Icons.AutoMirrored.Rounded.QueueMusic, R.string.player_tab_queue),
 )
 
 /**
@@ -473,7 +475,7 @@ private fun PanelBar(panel: Panel, onToggle: (Panel) -> Unit) {
         ) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(7.dp))
-            Text(label, color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(label), color = tint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

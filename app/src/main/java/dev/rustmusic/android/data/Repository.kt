@@ -1,5 +1,7 @@
 package dev.rustmusic.android.data
 
+import dev.rustmusic.android.R
+import dev.rustmusic.android.str
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -100,7 +102,7 @@ class Repository(private val client: ApiClient, private val store: SessionStore,
         return all.firstOrNull { it.id == chosen } ?: all.firstOrNull { it.isDefault } ?: all.firstOrNull()
     }
 
-    suspend fun libraryId(): Long = activeLibrary()?.id ?: throw ApiException("Aucune bibliothèque sur ce profil")
+    suspend fun libraryId(): Long = activeLibrary()?.id ?: throw ApiException(str(R.string.core_error_no_library))
 
     // ─── Albums, artistes, morceaux ───
 
@@ -260,7 +262,7 @@ class Repository(private val client: ApiClient, private val store: SessionStore,
     suspend fun saveMix(id: Long?, name: String, color: String, rules: SmartRules): Long? = io {
         val body = SmartPlaylistRequest(name, color, "music", rules)
         val res = if (id == null) api.createSmart(body) else api.updateSmart(id, body)
-        res.requireValid("Mix refusé")
+        res.requireValid(str(R.string.core_error_mix_refused))
         _playlistsVersion.update { it + 1 }
         if (id != null) synchronized(mixCache) { mixCache.keys.removeAll { it.endsWith(":$id") } }
         id ?: res.data.idOrNull()
@@ -332,7 +334,7 @@ class Repository(private val client: ApiClient, private val store: SessionStore,
     suspend fun removeFromPlaylist(playlistId: Long, track: Track, index: Int) = io {
         val items = api.playlistItems(playlistId).unwrap().sortedBy { it.sortIndex }
         fun same(i: PlaylistItem) = i.path == track.path || i.trackId == track.id
-        val item = items.getOrNull(index)?.takeIf(::same) ?: items.firstOrNull(::same) ?: throw ApiException("Titre introuvable dans la playlist")
+        val item = items.getOrNull(index)?.takeIf(::same) ?: items.firstOrNull(::same) ?: throw ApiException(str(R.string.core_error_track_not_in_playlist))
         api.deletePlaylistItem(item.itemId).requireValid()
         _playlistsVersion.update { it + 1 }
     }
@@ -348,7 +350,7 @@ class Repository(private val client: ApiClient, private val store: SessionStore,
     }
 
     suspend fun deletePlaylist(id: Long) = io {
-        api.deletePlaylist(id).requireValid("Suppression refusée")
+        api.deletePlaylist(id).requireValid(str(R.string.core_error_delete_refused))
         _playlistsVersion.update { it + 1 }
     }
 

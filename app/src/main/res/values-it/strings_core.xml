@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes de la zone « core » : données, lecture, Android Auto, widget, barre d'onglets, thème. -->
+<resources>
+
+    <!-- Erreurs (réseau, API) -->
+    <string name="core_error_server">Errore del server</string>
+    <string name="core_error_session_expired">Sessione scaduta, accedi di nuovo</string>
+    <string name="core_error_forbidden">Accesso negato</string>
+    <string name="core_error_not_found">Non trovato</string>
+    <string name="core_error_busy">Server occupato, riprova tra un attimo</string>
+    <string name="core_error_server_code">Errore del server (%1$d)</string>
+    <string name="core_error_unreachable">Server non raggiungibile. Controlla la connessione.</string>
+    <string name="core_error_unexpected">Errore imprevisto</string>
+    <string name="core_error_request_refused">Richiesta rifiutata</string>
+    <string name="core_error_empty_response">Risposta vuota</string>
+    <string name="core_error_invalid_address">Indirizzo non valido</string>
+    <string name="core_error_no_library">Nessuna libreria in questo profilo</string>
+    <string name="core_error_mix_refused">Mix rifiutato</string>
+    <string name="core_error_track_not_in_playlist">Brano non trovato nella playlist</string>
+    <string name="core_error_delete_refused">Eliminazione rifiutata</string>
+
+    <!-- Lecture : erreurs du lecteur et de l'appareil du réseau -->
+    <string name="core_playback_offline_stopped">Offline: riproduzione interrotta</string>
+    <string name="core_playback_failed_stopped">Riproduzione impossibile: riproduzione interrotta</string>
+    <string name="core_playback_offline_skip">Offline: passaggio al prossimo brano già ascoltato</string>
+    <string name="core_playback_offline_none_cached">Offline: nessuno dei brani successivi è salvato sul telefono</string>
+    <string name="core_playback_refused">Il server ha rifiutato questo brano</string>
+    <string name="core_playback_unsupported">Formato non supportato da questo telefono</string>
+    <string name="core_playback_failed">Riproduzione impossibile</string>
+    <string name="core_remote_unavailable_on">Non disponibile durante l\'ascolto su %1$s</string>
+    <string name="core_remote_unavailable">Non disponibile durante l\'ascolto su un dispositivo di rete</string>
+
+    <!-- Qualité d'écoute (réglages) -->
+    <string name="core_quality_lossless">Senza perdita</string>
+    <string name="core_quality_lossless_detail">File originale, o FLAC se il formato non è riproducibile</string>
+    <string name="core_quality_high">Alta qualità</string>
+    <string name="core_quality_high_detail">AAC 320 kbit/s</string>
+    <string name="core_quality_efficient">Risparmio dati</string>
+    <string name="core_quality_efficient_detail">AAC 160 kbit/s</string>
+
+    <!-- Normalisation du volume (ReplayGain) -->
+    <string name="core_normalization_off">Disattivata</string>
+    <string name="core_normalization_off_detail">Il volume originale di ogni file</string>
+    <string name="core_normalization_track">Per brano</string>
+    <string name="core_normalization_track_detail">Ogni brano allo stesso livello: ideale in riproduzione casuale</string>
+    <string name="core_normalization_album">Per album</string>
+    <string name="core_normalization_album_detail">Mantiene le differenze volute tra i brani di un album</string>
+
+    <!-- Onglets (barre du bas, Android Auto) et leur description dans les réglages -->
+    <string name="core_tab_home">Ascolta</string>
+    <string name="core_tab_home_detail">Ripresa, scorciatoie, novità</string>
+    <string name="core_tab_mixes">Mix</string>
+    <string name="core_tab_mixes_detail">Mix del giorno, generi, decenni</string>
+    <string name="core_tab_library">Libreria</string>
+    <string name="core_tab_library_detail">Tutte le sezioni</string>
+    <string name="core_tab_search">Cerca</string>
+    <string name="core_tab_search_detail">Brani, album, artisti</string>
+    <string name="core_tab_albums">Album</string>
+    <string name="core_tab_artists">Artisti</string>
+    <string name="core_tab_songs">Brani</string>
+    <string name="core_tab_playlists">Playlist</string>
+    <string name="core_tab_playlists_detail">Con i brani preferiti</string>
+    <string name="core_tab_genres">Generi</string>
+    <string name="core_tab_folders">Cartelle</string>
+    <string name="core_tab_folders_detail">Navigazione per cartelle</string>
+    <string name="core_tab_section_detail">Sezione della libreria</string>
+
+    <!-- Android Auto -->
+    <string name="core_auto_recently_added">Aggiunti di recente</string>
+    <string name="core_auto_resume">Continua l\'ascolto</string>
+    <string name="core_auto_recently_played">Ascoltati di recente</string>
+    <string name="core_auto_for_you">Per te</string>
+    <string name="core_auto_your_mix">Il tuo mix</string>
+    <string name="core_auto_your_mixes">I tuoi mix</string>
+    <string name="core_auto_by_genre">Per genere</string>
+    <string name="core_auto_decades">Attraverso i decenni</string>
+    <string name="core_auto_liked">Brani preferiti</string>
+    <string name="core_auto_liked_subtitle">I tuoi preferiti</string>
+
+    <!-- Mix (accueil, onglet Mix, Android Auto) -->
+    <string name="core_mix_forgotten_title">Riscoprire</string>
+    <string name="core_mix_forgotten_subtitle">Brani che non ascolti da tempo</string>
+    <string name="core_mix_forgotten_tag">DIMENTICATI</string>
+    <string name="core_mix_hires_subtitle">Qualità studio, 24 bit e oltre</string>
+    <string name="core_mix_hires_tag">24 BIT +</string>
+    <string name="core_mix_shuffle_title">A caso</string>
+    <string name="core_mix_shuffle_subtitle">Tutta la tua libreria, mescolata</string>
+    <string name="core_mix_shuffle_tag">CASUALE</string>
+    <string name="core_mix_genre_tag">GENERE</string>
+    <string name="core_mix_daily_subtitle">Mix del giorno · %1$s</string>
+    <string name="core_mix_decade_title">Anni %1$s</string>
+
+    <!-- Connexion au réseau (pastille au-dessus du mini-lecteur) -->
+    <string name="core_retry">Riprova</string>
+    <string name="core_reach_offline">Offline · brani già ascoltati</string>
+    <string name="core_reach_server_down">Server non raggiungibile · nuovo tentativo…</string>
+    <string name="core_already_signed_in">Hai già effettuato l\'accesso: esci per associare un altro account.</string>
+
+    <!-- Widget « En lecture » -->
+    <string name="core_widget_play">Riproduci</string>
+    <string name="core_widget_pause">Pausa</string>
+    <string name="core_widget_previous">Precedente</string>
+    <string name="core_widget_next">Successivo</string>
+
+    <!-- Apparence : couleurs d'accent et thème -->
+    <string name="core_accent_green">Verde</string>
+    <string name="core_accent_teal">Turchese</string>
+    <string name="core_accent_cyan">Ciano</string>
+    <string name="core_accent_blue">Blu</string>
+    <string name="core_accent_indigo">Indaco</string>
+    <string name="core_accent_purple">Viola</string>
+    <string name="core_accent_pink">Rosa</string>
+    <string name="core_accent_red">Rosso</string>
+    <string name="core_accent_orange">Arancione</string>
+    <string name="core_accent_amber">Ambra</string>
+    <string name="core_theme_dark">Scuro</string>
+    <string name="core_theme_light">Chiaro</string>
+    <string name="core_theme_system">Sistema</string>
+
+    <!-- Nombres : %1$s est le nombre déjà formaté (groupé par milliers) -->
+    <plurals name="core_albums">
+        <item quantity="one">%1$s album</item>
+        <item quantity="many">%1$s album</item>
+        <item quantity="other">%1$s album</item>
+    </plurals>
+    <plurals name="core_tracks">
+        <item quantity="one">%1$s brano</item>
+        <item quantity="many">%1$s brani</item>
+        <item quantity="other">%1$s brani</item>
+    </plurals>
+    <plurals name="core_artists">
+        <item quantity="one">%1$s artista</item>
+        <item quantity="many">%1$s artisti</item>
+        <item quantity="other">%1$s artisti</item>
+    </plurals>
+    <plurals name="core_mix_decade_subtitle">
+        <item quantity="one">%1$s album dal %2$d al %3$d</item>
+        <item quantity="many">%1$s album dal %2$d al %3$d</item>
+        <item quantity="other">%1$s album dal %2$d al %3$d</item>
+    </plurals>
+</resources>

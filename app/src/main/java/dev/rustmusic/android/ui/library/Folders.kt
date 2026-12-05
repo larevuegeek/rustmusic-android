@@ -1,5 +1,6 @@
 package dev.rustmusic.android.ui.library
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +55,8 @@ import dev.rustmusic.android.data.DirEntry
 import dev.rustmusic.android.data.FolderPreview
 import dev.rustmusic.android.data.FolderView
 import dev.rustmusic.android.data.Track
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.components.Artwork
 import dev.rustmusic.android.ui.components.ChoiceMenu
 import dev.rustmusic.android.ui.components.EmptyState
@@ -61,7 +65,6 @@ import dev.rustmusic.android.ui.components.TrackRow
 import dev.rustmusic.android.ui.components.ViewToggle
 import dev.rustmusic.android.ui.components.gridColumns
 import dev.rustmusic.android.ui.components.gridRows
-import dev.rustmusic.android.ui.components.plural
 import dev.rustmusic.android.ui.components.quality
 import dev.rustmusic.android.ui.components.sortedByKey
 import dev.rustmusic.android.ui.theme.Rm
@@ -76,8 +79,8 @@ internal data class Crumb(val label: String, val path: String?)
 internal fun FolderView.crumbs(): List<Crumb> {
     val many = roots.size > 1
     val out = mutableListOf<Crumb>()
-    if (many) out += Crumb("Dossiers", null)
-    val current = path ?: return out.ifEmpty { listOf(Crumb("Dossiers", null)) }
+    if (many) out += Crumb(str(R.string.library_section_folders), null)
+    val current = path ?: return out.ifEmpty { listOf(Crumb(str(R.string.library_section_folders), null)) }
     val base = roots.filter { current.startsWith(it) }.maxByOrNull { it.length } ?: return out + Crumb(current.lastSegment(), current)
     out += Crumb(base.lastSegment(), if (many) base else null)
     var i = base.length
@@ -95,9 +98,13 @@ internal fun FolderView.crumbs(): List<Crumb> {
 private fun String.lastSegment() = trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifEmpty { this }
 
 /** Trois façons de montrer les sous-dossiers. */
-internal enum class FolderMode(val label: String) { Covers("Liste avec pochettes"), Plain("Liste simple"), Gallery("Galerie") }
+internal enum class FolderMode(@StringRes val labelRes: Int) {
+    Covers(R.string.library_folder_mode_covers), Plain(R.string.library_folder_mode_plain), Gallery(R.string.library_folder_mode_gallery),
+}
 
-internal enum class FolderSort(val label: String) { Name("Nom"), Tracks("Nombre de titres"), Albums("Nombre d'albums"), Quality("Qualité") }
+internal enum class FolderSort(@StringRes val labelRes: Int) {
+    Name(R.string.library_sort_name), Tracks(R.string.library_sort_track_count), Albums(R.string.library_sort_album_count), Quality(R.string.library_sort_quality),
+}
 
 /** Rang de qualité d'un dossier : DSD, puis profondeur, puis fréquence ; le compressé (sans profondeur) en dernier. */
 private fun FolderPreview?.rank(): Long {
@@ -133,9 +140,9 @@ internal fun FolderBar(
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 12.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             if (crumbs.size > 1) {
                 Box(
-                    Modifier.size(34.dp).clip(CircleShape).clickable(onClickLabel = "Dossier parent", role = Role.Button) { onOpen(crumbs[crumbs.size - 2].path) },
+                    Modifier.size(34.dp).clip(CircleShape).clickable(onClickLabel = stringResource(R.string.library_parent_folder), role = Role.Button) { onOpen(crumbs[crumbs.size - 2].path) },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Dossier parent", tint = c.label, modifier = Modifier.size(19.dp)) }
+                ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.library_parent_folder), tint = c.label, modifier = Modifier.size(19.dp)) }
                 Spacer(Modifier.width(2.dp))
             }
             Row(Modifier.weight(1f).horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
@@ -155,14 +162,14 @@ internal fun FolderBar(
             if (view.path != null) {
                 Spacer(Modifier.width(8.dp))
                 CompactPlayShuffle(
-                    "Lire le dossier", "Lecture aléatoire du dossier",
+                    stringResource(R.string.library_play_folder), stringResource(R.string.library_shuffle_folder),
                     onPlay = { onPlay(false) }, onShuffle = { onPlay(true) },
                 )
             }
         }
         val count = listOfNotNull(
-            view.folders.size.takeIf { it > 0 }?.let { plural(it.toLong(), "dossier", "dossiers") },
-            view.tracks.size.takeIf { it > 0 }?.let { plural(it.toLong(), "morceau", "morceaux") },
+            view.folders.size.takeIf { it > 0 }?.let { plural(R.plurals.library_folders, it) },
+            view.tracks.size.takeIf { it > 0 }?.let { plural(R.plurals.library_songs, it) },
         ).joinToString(" · ")
         var menu by remember { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -173,19 +180,19 @@ internal fun FolderBar(
                 ) {
                     Icon(Icons.Rounded.SwapVert, null, tint = c.accentText, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(sort.label, color = c.soft, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(sort.labelRes), color = c.soft, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     Icon(Icons.Rounded.KeyboardArrowDown, null, tint = c.secondary, modifier = Modifier.size(18.dp))
                 }
-                val sorts = FolderSort.entries.map { it.label }
-                ChoiceMenu(menu, "Trier par", sorts, sort.ordinal, onDismiss = { menu = false }) { i -> menu = false; onSort(FolderSort.entries[i]) }
+                val sorts = FolderSort.entries.map { stringResource(it.labelRes) }
+                ChoiceMenu(menu, stringResource(R.string.library_sort_by), sorts, sort.ordinal, onDismiss = { menu = false }) { i -> menu = false; onSort(FolderSort.entries[i]) }
             } else Spacer(Modifier.width(6.dp))
             Spacer(Modifier.weight(1f))
             Text(count, color = c.secondary, style = MaterialTheme.typography.bodySmall)
             if (view.folders.isNotEmpty()) {
                 Spacer(Modifier.width(4.dp))
-                ViewToggle(Icons.AutoMirrored.Rounded.ViewList, FolderMode.Covers.label, mode == FolderMode.Covers) { onMode(FolderMode.Covers) }
-                ViewToggle(Icons.Rounded.ViewHeadline, FolderMode.Plain.label, mode == FolderMode.Plain) { onMode(FolderMode.Plain) }
-                ViewToggle(Icons.Rounded.GridView, FolderMode.Gallery.label, mode == FolderMode.Gallery) { onMode(FolderMode.Gallery) }
+                ViewToggle(Icons.AutoMirrored.Rounded.ViewList, stringResource(FolderMode.Covers.labelRes), mode == FolderMode.Covers) { onMode(FolderMode.Covers) }
+                ViewToggle(Icons.Rounded.ViewHeadline, stringResource(FolderMode.Plain.labelRes), mode == FolderMode.Plain) { onMode(FolderMode.Plain) }
+                ViewToggle(Icons.Rounded.GridView, stringResource(FolderMode.Gallery.labelRes), mode == FolderMode.Gallery) { onMode(FolderMode.Gallery) }
             }
         }
     }
@@ -210,13 +217,14 @@ internal fun LazyListScope.folderItems(view: FolderView, folders: List<DirEntry>
         TrackRow(view.tracks[i], onClick = { onPlayTrack(i) }, details = true, divider = false)
     }
     if (folders.isEmpty() && view.tracks.isEmpty()) {
-        item { EmptyState("Dossier vide", "Aucun morceau de la bibliothèque ici.", Icons.Rounded.PlayArrow) }
+        item { EmptyState(stringResource(R.string.library_empty_folder_title), stringResource(R.string.library_empty_folder_text), Icons.Rounded.PlayArrow) }
     }
 }
 
+@Composable
 private fun FolderPreview?.counts(): String = listOfNotNull(
-    this?.trackCount?.takeIf { it > 0 }?.let { plural(it, "titre", "titres") },
-    this?.albumCount?.takeIf { it > 0 }?.let { plural(it, "album", "albums") },
+    this?.trackCount?.takeIf { it > 0 }?.let { plural(R.plurals.library_tracks, it) },
+    this?.albumCount?.takeIf { it > 0 }?.let { plural(R.plurals.library_albums, it) },
 ).joinToString(" · ")
 
 @Composable

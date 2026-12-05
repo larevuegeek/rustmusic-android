@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.ui.LocalHaze
 import dev.rustmusic.android.ui.components.Artwork
@@ -97,7 +99,7 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier, embedded: Bool
                     .drawBehind { drawRect(Brush.horizontalGradient(listOf(art.top.copy(alpha = 0.62f), art.bottom.copy(alpha = 0.50f)))) }
                     .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.10f))), shape),
             )
-            .clickable(onClickLabel = "Ouvrir le lecteur", onClick = onOpen)
+            .clickable(onClickLabel = stringResource(R.string.player_open), onClick = onOpen)
             .pointerInput(Unit) {
                 detectVerticalDragGestures { _, drag -> if (drag < -12) onOpen() }
             },
@@ -117,9 +119,10 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier, embedded: Bool
                     val q = t.quality()
                     val gold = c.gold
                     val accentText = c.accentText
+                    val onDevice = output?.let { stringResource(R.string.player_on_device, it.name) }
                     Text(
                         buildAnnotatedString {
-                            output?.let { withStyle(SpanStyle(color = accentText)) { append("Sur ${it.name}") }; append(" · ") }
+                            onDevice?.let { withStyle(SpanStyle(color = accentText)) { append(it) }; append(" · ") }
                             append(t.artist ?: "")
                             if (q?.hiRes == true) {
                                 if (t.artist != null) append(" · ")
@@ -138,7 +141,7 @@ fun MiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier, embedded: Bool
                 val openOutput = rememberOutputPicker()
                 val remote = output != null
                 IconButton(onClick = openOutput) {
-                    Icon(outputIcon(remote), "Écouter sur…", tint = if (remote) c.accentText else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(21.dp))
+                    Icon(outputIcon(remote), stringResource(R.string.player_listen_on), tint = if (remote) c.accentText else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(21.dp))
                 }
                 VolumeControl(remote, Modifier.padding(end = 12.dp))
             }
@@ -170,7 +173,7 @@ private fun MiniButtons(position: State<Long>, durationMs: Long) {
         )
     }
     IconButton(onClick = { player.next() }, enabled = hasNext) {
-        Icon(Icons.Rounded.SkipNext, "Suivant", tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.35f), modifier = Modifier.size(28.dp))
+        Icon(Icons.Rounded.SkipNext, stringResource(R.string.player_next), tint = if (hasNext) Color.White else Color.White.copy(alpha = 0.35f), modifier = Modifier.size(28.dp))
     }
 }
 

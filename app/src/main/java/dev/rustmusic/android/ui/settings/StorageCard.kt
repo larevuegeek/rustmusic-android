@@ -29,10 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
+import dev.rustmusic.android.plural
+import dev.rustmusic.android.str
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.components.ChoiceMenu
 import dev.rustmusic.android.ui.components.Grouped
@@ -76,7 +80,7 @@ fun StorageCard() {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Box {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Cache d'écoute", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.settings_storage_cache), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Row(
                         Modifier.clip(RoundedCornerShape(8.dp)).clickable { sizeMenu = true }.padding(start = 6.dp, top = 2.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -86,7 +90,7 @@ fun StorageCard() {
                     }
                 }
                 ChoiceMenu(
-                    sizeMenu, "Cache d'écoute", CacheSizes.map { sizeLabel(it) }, CacheSizes.indexOf(session.audioCacheMb).coerceAtLeast(0),
+                    sizeMenu, stringResource(R.string.settings_storage_cache), CacheSizes.map { sizeLabel(it) }, CacheSizes.indexOf(session.audioCacheMb).coerceAtLeast(0),
                     onDismiss = { sizeMenu = false }, offsetY = 32.dp,
                 ) { i ->
                     sizeMenu = false
@@ -99,7 +103,7 @@ fun StorageCard() {
                 }
             }
             Text(
-                "Les morceaux écoutés restent sur le téléphone : réécoute sans téléchargement, et lecture sans réseau.",
+                stringResource(R.string.settings_storage_cache_desc),
                 color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 2.dp),
             )
@@ -115,25 +119,25 @@ fun StorageCard() {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    usage?.let { "${formatBytes(it.audio, SizeStyle.Cache)} · ${it.tracks} ${if (it.tracks > 1) "morceaux gardés" else "morceau gardé"}" } ?: "…",
+                    usage?.let { "${formatBytes(it.audio, SizeStyle.Cache)} · ${plural(R.plurals.settings_storage_kept_tracks, it.tracks)}" } ?: "…",
                     color = Rm.colors.secondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
                 )
-                if (used > 0) TextAction("Vider") { confirmClear = true }
+                if (used > 0) TextAction(stringResource(R.string.settings_clear)) { confirmClear = true }
             }
         }
         Separator(start = 16.dp)
         SettingRow(
-            "Pochettes", usage?.let { formatBytes(it.covers, SizeStyle.Cache) } ?: "…",
+            stringResource(R.string.settings_storage_covers), usage?.let { formatBytes(it.covers, SizeStyle.Cache) } ?: "…",
             verticalPadding = 16.dp, subtitleLines = Int.MAX_VALUE,
         ) {
-            if ((usage?.covers ?: 0) > 0) TextAction("Vider") {
+            if ((usage?.covers ?: 0) > 0) TextAction(stringResource(R.string.settings_clear)) {
                 scope.launch {
                     val loader = SingletonImageLoader.get(context)
                     loader.memoryCache?.clear()
                     // Effacer le disque prend du temps : jamais sur le fil principal
                     withContext(Dispatchers.IO) { loader.diskCache?.clear() }
                     version++
-                    nav.toast("Pochettes effacées")
+                    nav.toast(str(R.string.settings_storage_covers_cleared))
                 }
             }
         }
@@ -141,22 +145,24 @@ fun StorageCard() {
 
     if (confirmClear) {
         RmDialog(
-            "Vider le cache d'écoute ?", onDismiss = { confirmClear = false }, confirm = "Vider", danger = true,
+            stringResource(R.string.settings_storage_clear_title), onDismiss = { confirmClear = false }, confirm = stringResource(R.string.settings_clear), danger = true,
             onConfirm = {
                 confirmClear = false
                 scope.launch {
                     withContext(Dispatchers.IO) { app.audioCache.clear() }
                     version++
-                    nav.toast("Cache d'écoute vidé")
+                    nav.toast(str(R.string.settings_storage_cache_cleared))
                 }
             },
         ) {
             Text(
-                "Les morceaux seront de nouveau téléchargés à la prochaine écoute, et ne seront plus lisibles hors ligne.",
+                stringResource(R.string.settings_storage_clear_text),
                 color = Rm.colors.secondary, style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
 }
 
-private fun sizeLabel(mb: Int) = if (mb >= 1024) "${mb / 1024} Go" else "$mb Mo"
+@Composable
+private fun sizeLabel(mb: Int) =
+    if (mb >= 1024) stringResource(R.string.settings_size_gb, mb / 1024) else stringResource(R.string.settings_size_mb, mb)

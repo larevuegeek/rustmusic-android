@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.rustmusic.android.R
 import dev.rustmusic.android.app
 import dev.rustmusic.android.data.Profil
 import dev.rustmusic.android.data.catching
@@ -78,7 +79,7 @@ fun AppRoot(
     val context = LocalContext.current
     LaunchedEffect(pairUri, session.isSignedIn) {
         if (pairUri != null && session.isSignedIn) {
-            Toast.makeText(context, "Déjà connecté : déconnectez-vous pour appairer un autre compte.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.core_already_signed_in), Toast.LENGTH_LONG).show()
             onPairUriConsumed()
         }
     }

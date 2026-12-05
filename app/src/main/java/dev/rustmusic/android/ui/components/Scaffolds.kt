@@ -45,8 +45,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.rustmusic.android.R
 import dev.rustmusic.android.ui.LocalNavigator
 import dev.rustmusic.android.ui.player.AmbientGlow
 import dev.rustmusic.android.ui.theme.Rm
@@ -187,7 +189,7 @@ fun DetailScaffold(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBackIos, "Retour",
+                            Icons.AutoMirrored.Rounded.ArrowBackIos, stringResource(R.string.comp_back),
                             tint = if (onImage) Color.White else Rm.colors.label,
                             modifier = Modifier.size(20.dp).padding(start = 5.dp),
                         )
