@@ -29,6 +29,12 @@ l'app, aucune œuvre protégée.
 
 ## Dossier d'envoi
 
-`python tools/store/play_upload.py` copie tout dans `play-upload/<App>/<langue>/` (ignoré par git), avec
-des noms explicites comme `Mobile_de-DE_Téléphone_2_Lecteur.png` ou `TV_fr-FR_Bannière-TV_1280x720.png`,
-plus un `…_Textes.txt` par langue. C'est ce dossier qu'on utilise pour remplir la Play Console à la main.
+`python tools/store/play_upload.py` remplit le dossier `play-upload/` de chaque projet (ignoré par git) :
+
+- `rustmusic-android/play-upload/` : app mobile, fiche par défaut en **français** ;
+- `rustmusic-android-tv/play-upload/` : app TV, fiche par défaut en **anglais**.
+
+Dans chacun, un sous-dossier par langue (celle par défaut est marquée), avec des noms explicites comme
+`Mobile_de-DE_Téléphone_2_Lecteur.png` ou `TV_fr-FR_Bannière-TV_1280x720.png` et un `…_Textes.txt`, plus
+`<App>_Traductions-IA.txt` : toutes les langues sauf celle par défaut, à envoyer dans « Importez des
+traductions avec l'IA ».

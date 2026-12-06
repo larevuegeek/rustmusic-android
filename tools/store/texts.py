@@ -341,14 +341,21 @@ Per ascoltare la tua musica serve RustMusic Server: visita rustmusic.dev per ins
 """),
 }
 
+# Titre de la fiche : l'app TV est une app à part, nommée comme « YouTube for Android TV »
+TITLES = {'mobile': {lang: 'RustMusic' for lang in MOBILE},
+          'tv': {'fr-FR': 'RustMusic pour Android TV', 'en-US': 'RustMusic for Android TV',
+                 'es-ES': 'RustMusic para Android TV', 'de-DE': 'RustMusic für Android TV',
+                 'it-IT': 'RustMusic per Android TV'}}
+
 if __name__ == '__main__':
     for app, texts in (('mobile', MOBILE), ('tv', TV)):
         for lang, (short, full) in texts.items():
             assert len(short) <= 80, (app, lang, len(short))
             assert len(full) <= 4000, (app, lang, len(full))
+            assert len(TITLES[app][lang]) <= 30, (app, lang)
             d = PROJECTS[app] / 'fastlane/metadata/android' / lang
             d.mkdir(parents=True, exist_ok=True)
-            (d / 'title.txt').write_text('RustMusic\n', encoding='utf-8')
+            (d / 'title.txt').write_text(TITLES[app][lang] + '\n', encoding='utf-8')
             (d / 'short_description.txt').write_text(short + '\n', encoding='utf-8')
             (d / 'full_description.txt').write_text(full, encoding='utf-8')
             print(f'{app:6} {lang}  courte {len(short):2}/80  complète {len(full):4}/4000')
